@@ -22,7 +22,6 @@ public class InputMediator : MonoBehaviour
 
     //主角的UUID
     private string _mainCharacterUuid;
-    private int _lastFrame = -1;
 
     public Entity MainCharacterEntity { get; private set; }
 
@@ -103,50 +102,43 @@ public class InputMediator : MonoBehaviour
     // ========== 主循环 ==========
     private void Update()
     {
-        var output = InputManager.Instance.GetStandardOutput();
-        if (output == null || !output.HasOutput) return;
-        if (output.Frame == _lastFrame) return;
-        _lastFrame = output.Frame;
-
+        var outputs = InputManager.Instance.GetOutputs();
+        if (outputs.Count == 0) return;
         if (_cameraEntry == null) return;
 
-        // 1. 摄像机处理输入
-        _cameraEntry.ReceiveInput(output);
-
-        var result = _cameraEntry.GetResult();
-        if (result == null || !result.HasResult) return;
-
-        // 2. 处理主角切换（这个全游戏唯一，中转层需要特殊接住）
-        if (result.Action == "SelectMainCharacter")
+        foreach (var output in outputs)
         {
-            SetMainCharacter(result.SingleUuid);
-            return;
-        }
+            if (output == null || !output.HasOutput) continue;
 
-        // 3. 纯中立的数据转发
-        // 不管 Action 是什么，只看接收者是谁（ReceiverUuids）
-        var receivers = result.ReceiverUuids.Count > 0 ? result.ReceiverUuids : result.Uuids;
+            _cameraEntry.ReceiveInput(output);
+            var result = _cameraEntry.GetResult();
+            if (result == null || !result.HasResult) continue;
 
-        foreach (var uuid in receivers)
-        {
-            var entity = MasterFactory.Instance.FindByUUID(uuid);
-            if (entity == null) continue;
-
-            var entry = FindInputEntry(entity);
-            if (entry == null) continue;
-
-            var evt = new EntityInputEvent
+            if (result.Action == "SelectMainCharacter")
             {
-                Action = result.Action,     // "Attack"
-                KeyState = output.KeyState,
-                Frame = result.Frame,
-                TargetUuids = result.Uuids  // 注意：这里装的是被击中的人（可能为空）
-            };
+                SetMainCharacter(result.SingleUuid);
+                continue;
+            }
 
-            entry.ReceiveInput(evt);
-            //Debug.Log($"{evt.Action}, {uuid}");
+            var receivers = result.ReceiverUuids.Count > 0 ? result.ReceiverUuids : result.Uuids;
+            foreach (var uuid in receivers)
+            {
+                var entity = MasterFactory.Instance.FindByUUID(uuid);
+                if (entity == null) continue;
+                var entry = FindInputEntry(entity);
+                if (entry == null) continue;
+                var evt = new EntityInputEvent
+                {
+                    Action = result.Action,
+                    KeyState = output.KeyState,
+                    Frame = result.Frame,
+                    TargetUuids = result.Uuids
+                };
+                entry.ReceiveInput(evt);
+            }
         }
     }
+
 
     // ========== 注入实体 ==========
     private void InjectToEntities(EntityInputEvent evt)

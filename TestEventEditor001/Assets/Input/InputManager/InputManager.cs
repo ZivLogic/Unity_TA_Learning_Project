@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -39,8 +40,28 @@ public class InputManager : MonoBehaviour
     // ========== 组合激活状态 ==========
     private HashSet<string> _comboActive = new HashSet<string>();
 
-    // ========== 标准化输出 ==========
-    private InputOutputPayload _currentOutput = new InputOutputPayload();
+
+
+    // 一帧可输出多个事件（斜向移动、移动+攻击同帧）
+    private readonly List<InputOutputPayload> _outputs = new List<InputOutputPayload>();
+    private readonly Stack<InputOutputPayload> _pool = new Stack<InputOutputPayload>();
+
+    // ForbidAll 恢复重同步用
+    private bool _wasForbidAll = false;
+
+    private InputOutputPayload RentOutput()
+    {
+        var p = _pool.Count > 0 ? _pool.Pop() : new InputOutputPayload();
+        p.Clear();
+        return p;
+    }
+
+    private void ReturnOutputs()
+    {
+        foreach (var p in _outputs) _pool.Push(p);
+        _outputs.Clear();
+    }
+
 
     // ========== CD 计时 ==========
     private Dictionary<string, float> _clickCdTimer = new Dictionary<string, float>();
@@ -204,10 +225,19 @@ public class InputManager : MonoBehaviour
     // ========== 主循环 ==========
     private void Update()
     {
-        _currentOutput.Clear();
+        ReturnOutputs();
         _snapshot.Refresh();
 
-        if (_modeMgr.IsForbidAll()) return;
+        bool forbid = _modeMgr.IsForbidAll();
+
+        // 刚从 ForbidAll 恢复：补发持续键的 Down/Up，重建实体移动意图
+        if (!forbid && _wasForbidAll)
+        {
+            SyncContinuousKeys();
+        }
+        _wasForbidAll = forbid;
+
+        if (forbid) return;
 
         if (IsRecordingKey)
         {
@@ -249,7 +279,7 @@ public class InputManager : MonoBehaviour
 
             if (!ProcessBind(cfg, comboState)) continue;
 
-            WriteOutput(cfg, comboState, ResolveScope(cfg.Scope));
+            AddOutput(cfg, comboState, ResolveScope(cfg.Scope));
 
             // 【核心修改2】如果是 Up，让它输出完后，继续往下走去处理单键的 Up。
             // 如果是 Down/Hold，依然 return 拦截单键。
@@ -267,24 +297,11 @@ public class InputManager : MonoBehaviour
             var state = GetSingleState(cfg);
             if (state == InputKeyState.None) continue;
 
-            bool isReleaseBufferActive = false;
-            if (state == InputKeyState.Up && _comboReleaseTimers.Count > 0)
-            {
-                isReleaseBufferActive = true;
-            }
-
             if (!ProcessBind(cfg, state)) continue;
 
-            WriteOutput(cfg, state, ResolveScope(cfg.Scope));
-
-            // 【核心修改3】如果在安全窗口内，且是 Up 状态，不 return，让同帧的其他单键也能输出 Up
-            if (isReleaseBufferActive && state == InputKeyState.Up)
-            {
-                continue;
-            }
-
-            return;
+            AddOutput(cfg, state, ResolveScope(cfg.Scope));
         }
+
     }
 
     // 清理过期的安全窗口
@@ -425,7 +442,7 @@ public class InputManager : MonoBehaviour
             var state = GetSingleState(cfg);
             if (state == InputKeyState.None) continue;
             if (!ProcessBind(cfg, state)) continue;
-            WriteOutput(cfg, state, ResolveScope(cfg.Scope));
+            AddOutput(cfg, state, ResolveScope(cfg.Scope));
             return;
         }
     }
@@ -443,8 +460,6 @@ public class InputManager : MonoBehaviour
         var stateCfg = _stateMachine.GetCurrentBaseConfig();
         var scope = ResolveScope(cfg.Scope);
         if (scope == null) return false;
-
-        _currentOutput.Device = cfg.MouseButtonIndex >= 0 ? "Mouse" : cfg.Device;
 
         if (!SelectScopeValidator.IsAllowed(scope, stateCfg, _configMgr.GetAreaModelContainer()))
             return false;
@@ -497,6 +512,10 @@ public class InputManager : MonoBehaviour
 
         if (state == InputKeyState.Down)
         {
+            // 持续状态键（监听 Up）不做 Down CD：否则快速松按会吞 Down，导致移动意图残留
+            if (cfg.ListenState != null && cfg.ListenState.Contains("Up", StringComparer.OrdinalIgnoreCase))
+                return true;
+
             float limit = cfg.ClickCdThreshold > 0
                 ? cfg.ClickCdThreshold
                 : (global?.DefaultClickCd ?? 0.1f);
@@ -524,6 +543,28 @@ public class InputManager : MonoBehaviour
         return false;
     }
 
+    /// <summary>ForbidAll 恢复后，按当前快照补发持续键的 Down/Up，防止开关期间 Up 被吞导致幽灵移动。</summary>
+    private void SyncContinuousKeys()
+    {
+        foreach (var cfg in _singleBinds)
+        {
+            // 只处理持续状态键（监听 Up 的）
+            if (cfg.ListenState == null || !cfg.ListenState.Contains("Up", StringComparer.OrdinalIgnoreCase))
+                continue;
+
+            var state = GetSingleState(cfg);
+            if (state == InputKeyState.Down || state == InputKeyState.Hold)
+            {
+                AddOutput(cfg, InputKeyState.Down, ResolveScope(cfg.Scope));
+            }
+            else
+            {
+                AddOutput(cfg, InputKeyState.Up, ResolveScope(cfg.Scope));
+            }
+        }
+    }
+
+
     private IReadOnlyList<InputStateConfig> GetActiveStateConfigs()
     {
         var list = new List<InputStateConfig>();
@@ -534,24 +575,20 @@ public class InputManager : MonoBehaviour
     }
 
     // ========== 输出 ==========
-    private void WriteOutput(InputKeyConfig cfg, InputKeyState state, SelectScope scope)
+    private void AddOutput(InputKeyConfig cfg, InputKeyState state, SelectScope scope)
     {
-        _currentOutput.Clear();
-        _currentOutput.HasOutput = true;
-        _currentOutput.ActionKey = cfg.ActionKey;
-        _currentOutput.Action = cfg.Action;
-        _currentOutput.Context = _contextMgr.CurrentContext;
-        _currentOutput.KeyState = state;
-        _currentOutput.Device = cfg.Device;
-        _currentOutput.Frame = Time.frameCount;
-        _currentOutput.Scope = scope;
-
-        if (InputGlobalRuntime.DebugMode)
-        {
-            Debug.Log($"[InputManager]输出：{cfg.Action} state={state} " +
-                      $"scope={SelectScopeTool.Describe(scope)}");
-        }
+        var output = RentOutput();
+        output.HasOutput = true;
+        output.ActionKey = cfg.ActionKey;
+        output.Action = cfg.Action;
+        output.Context = _contextMgr.CurrentContext;
+        output.KeyState = state;
+        output.Device = cfg.MouseButtonIndex >= 0 ? "Mouse" : cfg.Device;   // ← 修正这行
+        output.Frame = Time.frameCount;
+        output.Scope = scope;
+        _outputs.Add(output);
     }
+
 
     // ========== 改键 ==========
     public void StartRecordKey(string actionKey, Action<KeyCode> callback = null)
@@ -639,9 +676,9 @@ public class InputManager : MonoBehaviour
         _intentExecutor.ApplyIntent(intentName);
     }
 
-    public InputOutputPayload GetStandardOutput()
+    public IReadOnlyList<InputOutputPayload> GetOutputs()
     {
-        return _currentOutput;
+        return _outputs;
     }
 
     // ========== 暴露接口 ==========
@@ -691,7 +728,7 @@ public class InputManager : MonoBehaviour
 
     public void ClearOutput()
     {
-        _currentOutput.Clear();
+        ReturnOutputs();
     }
 
     public void ReloadConfig()

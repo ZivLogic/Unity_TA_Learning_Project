@@ -75,39 +75,29 @@ public class ProductionLauncher :  MonoBehaviour
     //预热模式：创建 count 个， 取出 spawnCount 个
     private void ProduceWithPrewarm(ProductionConfigs.ProductionEntry entry, EntityBlueprintBase blueprint)
     {
-        //1.开启预热模式
-        MasterFactory.Instance.PoolFactory.BeginPrewarm();
-
-        //2.预热：创建 count 个实体
         var prewarmedEntities = new List<Entity>();
 
+        // 1. 创建 count 个（此时都是 active）
         for (int i = 0; i < entry.count; i++)
         {
             var entity = MasterFactory.Instance.CreateEntity(blueprint);
-            if (entity == null)break;
+            if (entity == null) break;
             prewarmedEntities.Add(entity);
         }
 
-        //3.关闭预热模式
-        MasterFactory.Instance.PoolFactory.EndPrewarm();
-
-        //算出实际要用的数量，只对多余的入池
         int spawnCount = Mathf.Min(entry.spawnCount, prewarmedEntities.Count);
-        int prewarmOnlyCount = prewarmedEntities.Count - spawnCount;  //纯预热、不激活的部分
+        int prewarmOnlyCount = prewarmedEntities.Count - spawnCount;
 
-        //4.差量入池：只把“多余”的部分放回池
-        //约定：前 spawnCount 个保持 active 直接使用，后 prewarmOnlyCount 个入池
+        // 2. 多余的部分显式入池
         for (int i = spawnCount; i < prewarmedEntities.Count; i++)
         {
             MasterFactory.Instance.PoolFactory.ReturnToPool(prewarmedEntities[i]);
         }
-        Debug.Log($"[ProductionLauncher] 预热完成：{prewarmedEntities.Count} 个，其中激活 {spawnCount} 个，池化 {prewarmOnlyCount}个");
 
-        //5.激活：直接使用前 spawnCount 个， 不再走 GetFromPool
-        for (int i = 0; i < spawnCount;  i++)
+        // 3. 前 spawnCount 个保持 active，摆位置
+        for (int i = 0; i < spawnCount; i++)
         {
             var entity = prewarmedEntities[i];
-
             Vector3 position = entry.basePosition + entry.spacing * i;
             entity.Root.transform.position = position;
 
@@ -116,10 +106,11 @@ public class ProductionLauncher :  MonoBehaviour
                 entity.Root.tag = entry.tagOverride;
                 entity.Tag = entry.tagOverride;
             }
-
-            Debug.Log($"[ProdctionLauncher] 激活{entity.UUID} at {position}");
         }
+
+        Debug.Log($"[ProductionLauncher] 预热完成：{prewarmedEntities.Count} 个，激活 {spawnCount} 个，池化 {prewarmOnlyCount} 个");
     }
+
 
     //直接创建模式：不预热，直接创建 spawnCount个
     private void ProduceDirectly(ProductionConfigs.ProductionEntry entry, EntityBlueprintBase blueprint)

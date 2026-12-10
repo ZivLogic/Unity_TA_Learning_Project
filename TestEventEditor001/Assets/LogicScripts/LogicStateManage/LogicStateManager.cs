@@ -25,8 +25,17 @@ public class LogicStateManager : MonoBehaviour
     private static LogicStateManager _instance;
     public static LogicStateManager Instance => _instance;
 
+    private const string RegistryFileName = "logic_state_registry.json";
+
     /// <summary>所有逻辑状态是否注入完成</summary>
     public bool IsAllStateInjected { get; private set; }
+
+    /// <summary>
+    /// 加载模式：true = 续进度（读运行时存档）；false = 重置（只读保底默认，跳过存档）。
+    /// 开发期在 Inspector 勾选切换；后续可抽到开发控制脚本。
+    /// </summary>
+    [SerializeField] private bool _useRuntimeSave = true;
+
 
     /// <summary>反更改标记（重载/阶段回退时用）</summary>
     public void ResetStateInjected()
@@ -56,30 +65,54 @@ public class LogicStateManager : MonoBehaviour
         Debug.Log("[LogicStateManager] 逻辑脚本数值注入器初始化完成");
     }
 
+    /// <summary>从 LogicState 目录读注册表（存档目录优先，回退保底默认目录）。</summary>
+    private LogicStateRegistry LoadRegistry()
+    {
+        string json = ReadStateFile(RegistryFileName);
+        if (string.IsNullOrEmpty(json)) return null;
+        try { return JsonUtility.FromJson<LogicStateRegistry>(json); }
+        catch (Exception e)
+        {
+            Debug.LogError($"[LogicStateManager] 注册表解析失败: {e.Message}");
+            return null;
+        }
+    }
+
     #region 保存
     public void SaveAllStates()
     {
+        SaveAllStatesTo(SaveDir);
+    }
+
+    /// <summary>一键把当前所有实体状态保存为包内保底默认配置（开发期工具，打包后只读）。</summary>
+    [ContextMenu("Save Current As Default")]
+    public void SaveCurrentAsDefault()
+    {
+        SaveAllStatesTo(DefaultDir);
+    }
+
+    private void SaveAllStatesTo(string targetDir)
+    {
         Debug.Log("[LogicStateManager] ========= 开始保存所有逻辑状态 =========");
 
-        //1.读取顶级注册表
-        var registry = ConfigAPI.Get<LogicStateRegistry>();
+        var registry = LoadRegistry();
         if (registry?.entries == null)
         {
             Debug.LogWarning("[LogicStateManager]注册表为空");
             return;
         }
 
-        //遍历每个父容器
         foreach (var entry in registry.entries)
         {
-            SaveContainer(entry);
+            SaveContainer(entry, targetDir);
         }
 
         Debug.Log("[LogicStateManager] ======== 保存完成 =========");
     }
 
+
     //保存单个父容器
-    private void SaveContainer(LogicStateRegistry.LogicStateEntry entry)
+    private void SaveContainer(LogicStateRegistry.LogicStateEntry entry, string targetDir)
     {
         //1.获取脚本类型
         var scriptType = FindScriptType(entry.scriptName);
@@ -111,8 +144,8 @@ public class LogicStateManager : MonoBehaviour
             }
         }
 
-        //写入JSON
-        WriteContainerToJson(entry, entries);
+        // 写入 JSON（末尾这行改）
+        WriteContainerToJson(entry, entries, targetDir);
 
         Debug.Log($"[LogicStateManager] 保存{entry.scriptName}: {entries.Count}条数据");
     }
@@ -164,27 +197,47 @@ public class LogicStateManager : MonoBehaviour
         return dict;
     }
 
-    private void WriteContainerToJson(LogicStateRegistry.LogicStateEntry entry, List<object> entries)
+    private void WriteContainerToJson(LogicStateRegistry.LogicStateEntry entry, List<object> entries, string targetDir)
     {
         var builder = new ConfigBuilder();
-
         var entriesJson = new List<object>();
         foreach (var data in entries)
-        {
             entriesJson.Add(ConvertToDict(data));
-        }
 
         builder.Add("entries", entriesJson);
 
-        // 写存档目录（savePath 现在是纯文件名）
-        if (!Directory.Exists(SaveDir)) Directory.CreateDirectory(SaveDir);
-        string path = Path.Combine(SaveDir, entry.savePath);
+        // 写目标目录（存档目录 或 保底默认目录）
+        if (!Directory.Exists(targetDir)) Directory.CreateDirectory(targetDir);
+        string path = Path.Combine(targetDir, entry.savePath);
         builder.ExportToFileFormat(path);
-
     }
     #endregion
 
     #region 加载
+    private readonly Dictionary<string, Type> _containerTypeCache = new();
+
+    /// <summary>按 containerType 类名反射找类型（带缓存，替代 ConfigManager.GetConfigType）。</summary>
+    private Type FindContainerType(string containerType)
+    {
+        if (string.IsNullOrEmpty(containerType)) return null;
+        if (_containerTypeCache.TryGetValue(containerType, out var cached)) return cached;
+
+        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            foreach (var t in asm.GetTypes())
+            {
+                if (t.Name == containerType)
+                {
+                    _containerTypeCache[containerType] = t;
+                    return t;
+                }
+            }
+        }
+        Debug.LogWarning($"[LogicStateManager] 找不到容器类型: {containerType}");
+        return null;
+    }
+
+
     //加载所有逻辑状态
     public void LoadAllStates()
     {
@@ -192,7 +245,7 @@ public class LogicStateManager : MonoBehaviour
 
         Debug.Log("[LogicStateManager] ========== 开始加载所有逻辑状态 ===========");
 
-        var registry = ConfigAPI.Get<LogicStateRegistry>();
+        var registry = LoadRegistry();
         if (registry?.entries == null)
         {
             Debug.LogWarning("[LogicStateManager] 注册表为空");
@@ -211,7 +264,7 @@ public class LogicStateManager : MonoBehaviour
     private void LoadContainer(LogicStateRegistry.LogicStateEntry entry)
     {
         // 1. 拿容器类型（复用 ConfigManager 的扫描结果，避免再反射扫一遍）
-        var containerType = ConfigManager.Instance.GetConfigType(entry.containerId);
+        var containerType = FindContainerType(entry.containerType);
         if (containerType == null)
         {
             Debug.LogWarning($"[LogicStateManager] 容器类型不存在：{entry.containerId}");
@@ -273,9 +326,14 @@ public class LogicStateManager : MonoBehaviour
     /// <summary>读状态文件：存档目录优先，回退保底默认目录；都没有返回 null。</summary>
     private string ReadStateFile(string fileName)
     {
-        string savePath = Path.Combine(SaveDir, fileName);
-        if (File.Exists(savePath)) return File.ReadAllText(savePath);
+        // 续进度模式：先读运行时存档
+        if (_useRuntimeSave)
+        {
+            string savePath = Path.Combine(SaveDir, fileName);
+            if (File.Exists(savePath)) return File.ReadAllText(savePath);
+        }
 
+        // 保底是两种模式的兜底（重置模式直接落到这里）
         string defPath = Path.Combine(DefaultDir, fileName);
         if (File.Exists(defPath)) return File.ReadAllText(defPath);
 

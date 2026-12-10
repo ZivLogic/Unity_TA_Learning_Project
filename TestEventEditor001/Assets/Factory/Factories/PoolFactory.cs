@@ -7,7 +7,6 @@ public class PoolFactory : IFactoryStep
     #region 对象池管理
     private readonly Dictionary<string, ObjectPool> _pools = new();
     private readonly Dictionary<string, string> _entityPoolMap = new();
-    private bool _isPrewarming = false;
     #endregion
 
     #region 统计
@@ -29,27 +28,12 @@ public class PoolFactory : IFactoryStep
         if (entity.Blueprint is not EntityBlueprintsConfig.EntityBlueprint blueprint) return;
         if (string.IsNullOrEmpty(blueprint.poolId)) return;
 
-        // 无论是否入池，先记录归属池
+        // 只记录归属池，不实际入池。
+        // 入池是显式操作（ReturnToPool），由业务层决定何时入池，
+        // 避免"创建即入池"导致刚创建的实体被 SetActive(false)。
         _entityPoolMap[entity.UUID] = blueprint.poolId;
-
-        if (_isPrewarming)
-        {
-            Debug.Log($"[PoolFactory] 预热模式，跳过入池: {entity.UUID}");
-            return;
-        }
-
-        var poolConfig = ConfigManager.Instance.FindObjectPool(blueprint.poolId);
-        if (poolConfig == null)
-        {
-            Debug.LogError($"[PoolFactory] 找不到对象池配置: {blueprint.poolId}");
-            return;
-        }
-
-        var pool = GetOrCreatePool(poolConfig);
-        pool.Push(entity);
-
-        Debug.Log($"[PoolFactory] 实体放入对象池: {blueprint.blueprintId} → {poolConfig.poolId} (池内: {pool.Count})");
     }
+
     #endregion
 
     #region 统一销毁同步入口
@@ -142,36 +126,6 @@ public class PoolFactory : IFactoryStep
         }
 
         return null;
-    }
-    #endregion
-
-    #region 预热
-    public void PrewarmPool(string blueprintId, int count)
-    {
-        var blueprint = MasterFactory.Instance.GetBlueprint(blueprintId);
-        if (blueprint == null)
-        {
-            Debug.LogError($"[PoolFactory] 找不到蓝图: {blueprintId}");
-            return;
-        }
-
-        for (int i = 0; i < count; i++)
-        {
-            var entity = MasterFactory.Instance.CreateEntity(blueprint);
-            if (entity == null) break;
-        }
-    }
-
-    public void BeginPrewarm()
-    {
-        _isPrewarming = true;
-        Debug.Log("[PoolFactory] 开始预热模式");
-    }
-
-    public void EndPrewarm()
-    {
-        _isPrewarming = false;
-        Debug.Log("[PoolFactory] 结束预热模式");
     }
     #endregion
 

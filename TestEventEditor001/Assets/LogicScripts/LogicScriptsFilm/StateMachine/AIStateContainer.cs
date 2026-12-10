@@ -2,8 +2,7 @@ using System;
 using System.Collections.Generic;
 
 [Serializable]
-[Config(configId: "ai_state_storage", priority: 100)]
-public class AIStateContainer : ConfigDefinition
+public class AIStateContainer
 {
     public AIStateEntry[] entries;
 

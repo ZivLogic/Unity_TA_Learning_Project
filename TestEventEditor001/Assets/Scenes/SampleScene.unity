@@ -612,7 +612,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68ddb13de06cdd547870e48066eb4e13, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  remoteBaseUrl: http://127.0.0.1:8000/
+  remoteBaseUrl: http://127.0.0.1:8000/Main_Config/
+  eventConfigBaseUrl: http://127.0.0.1:8000/Event_Config/
+  inputConfigBaseUrl: http://127.0.0.1:8000/Input_Config/
   enableRemoteCheck: 1
 --- !u!4 &630142281
 Transform:

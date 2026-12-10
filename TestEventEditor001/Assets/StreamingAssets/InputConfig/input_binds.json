@@ -7,7 +7,7 @@
       "AltKey1": "UpArrow",
       "Action": "MoveUp",
       "AllowContext": ["GameWorld"],
-      "ListenState": ["Down", "Hold", "Up"],
+      "ListenState": ["Down",  "Up"],
       "HoldInterval": 0.05,
       "Scope": "Self"
     },
@@ -18,7 +18,7 @@
       "AltKey1": "LeftArrow",
       "Action": "MoveLeft",
       "AllowContext": ["GameWorld"],
-      "ListenState": ["Down", "Hold", "Up"],
+      "ListenState": ["Down",  "Up"],
       "HoldInterval": 0.05,
       "Scope": "Self"
     },
@@ -29,7 +29,7 @@
       "AltKey1": "DownArrow",
       "Action": "MoveDown",
       "AllowContext": ["GameWorld"],
-      "ListenState": ["Down", "Hold", "Up"],
+      "ListenState": ["Down",  "Up"],
       "HoldInterval": 0.05,
       "Scope": "Self"
     },
@@ -40,7 +40,7 @@
       "AltKey1": "RightArrow",
       "Action": "MoveRight",
       "AllowContext": ["GameWorld"],
-      "ListenState": ["Down", "Hold", "Up"],
+      "ListenState": ["Down",  "Up"],
       "HoldInterval": 0.05,
       "Scope": "Self"
     },

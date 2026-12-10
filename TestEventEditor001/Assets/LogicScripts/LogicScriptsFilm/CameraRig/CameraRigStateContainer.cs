@@ -2,8 +2,7 @@ using System;
 using UnityEngine;
 
 [Serializable]
-[Config(configId: "logic_state_camera_rig", priority: 100)]
-public class CameraRigStateContainer : ConfigDefinition
+public class CameraRigStateContainer
 {
     public CameraRigEntry[] entries;
 

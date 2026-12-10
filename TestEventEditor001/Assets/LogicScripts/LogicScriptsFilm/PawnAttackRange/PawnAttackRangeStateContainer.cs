@@ -5,11 +5,7 @@ using UnityEngine;
 //储存所有 PawmAttackRange 实例的状态
 
 [Serializable]
-[Config(
-    configId: "logic_state_pawn_attack_range",
-    priority: 100
-    )]
-public class PawnAttackRangeStateContainer : ConfigDefinition
+public class PawnAttackRangeStateContainer
 {
     public PawnAttackRangeEntry[] entries;
 

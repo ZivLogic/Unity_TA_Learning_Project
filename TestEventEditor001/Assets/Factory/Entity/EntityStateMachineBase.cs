@@ -71,6 +71,10 @@ public abstract class EntityStateMachineBase : LogicScriptBase
         // 1. 生命周期拦截（比如死亡禁止攻击）
         if (_lifecycleRules.TryGetValue(_currentLifecycle, out var blockedByLife) && blockedByLife.Contains(newAction))
         {
+            foreach(var rule in blockedByLife)
+            {
+                Debug.Log($"检测到{_currentLifecycle}的配置{rule}");
+            }
             Debug.LogWarning($"[状态机] 拦截：生命周期 {_currentLifecycle} 禁止动作 {newAction}");
             return false;
         }
@@ -93,6 +97,33 @@ public abstract class EntityStateMachineBase : LogicScriptBase
         Debug.Log($"{Entity.UUID}的状态变更！新状态：{newAction}");
         return true;
     }
+    /// <summary>业务层唯一入口：变更生命周期状态。当前无生命周期转换规则表，直接写入。</summary>
+    public virtual bool TryChangeLifecycle(EntityLifecycleState newLifecycle)
+    {
+        if (!_isStateReady)
+        {
+            Debug.LogWarning($"[状态机] 未就绪，拒绝生命周期变更：{newLifecycle}");
+            return false;
+        }
+
+        if (_currentLifecycle == newLifecycle) return true;
+
+        _currentLifecycle = newLifecycle;
+        Entity.Lifecycle = newLifecycle;
+        Debug.Log($"{Entity.UUID}的生命周期变更！新状态：{newLifecycle}");
+        return true;
+    }
+
+    /// <summary>
+    /// 把状态机内部状态同步到 Entity 黑板。
+    /// 供子类存档恢复用：恢复快照不做规则校验（存档时的状态本已合法）。
+    /// </summary>
+    protected void SyncToEntity()
+    {
+        Entity.Lifecycle = _currentLifecycle;
+        Entity.Action = _currentAction;
+    }
+
 
     #endregion
 
@@ -312,31 +343,83 @@ public abstract class EntityStateMachineBase : LogicScriptBase
 
     public override ILogicStateEntry SaveToEntry()
     {
-        // 1. 把当前的 Buff 实例，全部拍平成 "BuffName|RemainingTime" 格式的字符串
-        List<string> buffStrings = new List<string>();
+        // 通用：状态转字符串 + Buff 序列化都在基类完成，具体 Entry 类型交给子类
+        return CreateStateEntry(
+            Entity.UUID, Entity.Tag,
+            _currentLifecycle.ToString(), _currentAction.ToString(),
+            _prePauseLifecycle.ToString(), _prePauseAction.ToString(),
+            BuildBuffStrings());
+    }
+
+    /// <summary>子类实现：把通用状态数据包装成自己的 Entry 类型。</summary>
+    protected abstract ILogicStateEntry CreateStateEntry(
+        string uuid, string tag,
+        string lifecycle, string action,
+        string prePauseLifecycle, string prePauseAction,
+        List<string> buffs);
+
+    /// <summary>通用：把当前 Buff 实例拍平成 "BuffName|RemainingTime" 字符串列表。</summary>
+    protected List<string> BuildBuffStrings()
+    {
+        var buffStrings = new List<string>();
         foreach (var buff in _activeBuffs)
         {
-            // 如果是永久 Buff，剩余时间存为 "Max"，否则保留两位小数
             string timeStr = buff.Meta.IsPermanent
                 ? "Max"
                 : (buff.EndTime - Time.time).ToString("F2");
-
             buffStrings.Add($"{buff.Meta.BuffName}|{timeStr}");
         }
+        return buffStrings;
+    }
 
-        // 2. 返回全新的数据
-        return new PlayerStateContainer.PlayerStateEntry
+    /// <summary>通用：把状态字符串 + Buff 字符串恢复成运行时状态（子类读字段后调用）。</summary>
+    protected void RestoreCoreState(
+        string lifecycle, string action,
+        string prePauseLifecycle, string prePauseAction,
+        List<string> buffs)
+    {
+        if (Enum.TryParse(lifecycle, out EntityLifecycleState lc)) _currentLifecycle = lc;
+        if (Enum.TryParse(action, out EntityActionState act)) _currentAction = act;
+        if (Enum.TryParse(prePauseLifecycle, out EntityLifecycleState plc)) _prePauseLifecycle = plc;
+        if (Enum.TryParse(prePauseAction, out EntityActionState pac)) _prePauseAction = pac;
+
+        SyncToEntity();
+
+        _activeBuffs.Clear();
+        if (buffs == null) return;
+
+        foreach (var buffStr in buffs)
         {
-            uuid = Entity.UUID,
-            tag = Entity.Tag,
-            Lifecycle = _currentLifecycle.ToString(),
-            Action = _currentAction.ToString(),
-            PrePausedLifecycle = _prePauseLifecycle.ToString(),
-            PrePausedAction = _prePauseAction.ToString(),
+            string[] parts = buffStr.Split('|');
+            if (parts.Length != 2)
+            {
+                Debug.LogError($"[状态机] 解析 Buff 字符串失败：{buffStr}");
+                continue;
+            }
 
-            // 传入纯字符串列表
-            Buffs = buffStrings
-        };
+            string buffName = parts[0];
+            string timeStr = parts[1];
+
+            if (!_buffMetas.TryGetValue(buffName, out var meta))
+            {
+                Debug.LogWarning($"[状态机] 找不到 Buff 配置：{buffName}，跳过加载");
+                continue;
+            }
+
+            bool isPermanent = (timeStr == "Max");
+            float remainingTime = isPermanent ? float.MaxValue : float.Parse(timeStr);
+
+            _activeBuffs.Add(new BuffInstance
+            {
+                Meta = meta,
+                EndTime = isPermanent ? float.MaxValue : Time.time + remainingTime,
+                CurrentInterval = meta.DefaultTickInterval,
+                NextTickTime = meta.DefaultTickInterval > 0 ? Time.time + meta.DefaultTickInterval : float.MaxValue,
+                IsPaused = false
+            });
+
+            Entity.AddTag(buffName);
+        }
     }
 
     // 存储读取逻辑的注册表：Key = 数据类型（如 typeof(PlayerStateEntry)）
@@ -380,6 +463,15 @@ public abstract class EntityStateMachineBase : LogicScriptBase
         }
     }
 
+    /// <summary>把 string 动作列表手动解析成枚举列表（跳过解析失败的项）。</summary>
+    protected static List<EntityActionState> ParseActions(List<string> actionStrs)
+    {
+        var list = new List<EntityActionState>();
+        if (actionStrs == null) return list;
+        foreach (var s in actionStrs)
+            if (Enum.TryParse<EntityActionState>(s, out var a)) list.Add(a);
+        return list;
+    }
 
     #endregion
 }

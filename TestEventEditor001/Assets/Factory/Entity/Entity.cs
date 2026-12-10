@@ -45,23 +45,11 @@ public class Entity
     #region ===== 三维度状态黑板 =====
 
     // 1. 生命周期（包含存活、死亡、暂停）
-    public EntityLifecycleState Lifecycle { get; set; } = EntityLifecycleState.Alive;
+    // 状态机是唯一写入方（internal set），业务层只读
+    public EntityLifecycleState Lifecycle { get; internal set; } = EntityLifecycleState.Alive;
 
-    // 2. 动作状态（封装一下，方便触发事件）
-    private EntityActionState _action = EntityActionState.Idle;
-    public EntityActionState Action
-    {
-        get => _action;
-        set
-        {
-            if (_action != value)
-            {
-                var old = _action;
-                _action = value;
-                OnActionChanged?.Invoke(old, value);
-            }
-        }
-    }
+    // 2. 动作状态（纯数据，状态机是唯一写入方）
+    public EntityActionState Action { get; internal set; } = EntityActionState.Idle;
 
     // 3. 附加标签（Buff/状态依赖）
     private readonly HashSet<string> _stateTags = new HashSet<string>();
@@ -70,18 +58,7 @@ public class Entity
     public bool HasTag(string tag) => _stateTags.Contains(tag);
     public HashSet<string> GetAllTags() => _stateTags;
 
-    // ===== 事件监听 =====
-    public event Action<EntityActionState, EntityActionState> OnActionChanged;
-
     #endregion
 
-    #region ===== 快捷判断 =====
-    public bool IsAlive => Lifecycle == EntityLifecycleState.Alive;
-    public bool IsPaused => Lifecycle == EntityLifecycleState.Paused;
-
-    public bool CanAct => IsAlive
-                          && Action != EntityActionState.Stunned
-                          && Action != EntityActionState.Hit;
-    #endregion
 }
 

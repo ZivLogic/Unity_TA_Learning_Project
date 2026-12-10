@@ -20,30 +20,50 @@ public class CharacterInputEntry : EntityInputEntry, INeedEventEntry, IEntitySta
 
     private Vector3 _finalMoveDir = Vector3.zero;
 
+    // 移动意图状态（由输入事件维护，实体自己管理）
+    private bool _up, _down, _left, _right;
+
     protected override void RegisterInputs()
     {
-        // 移动相关的输入事件我们直接不用管了，全交给 Update 轮询
-        // 这里只保留其他瞬时的交互按键（比如测试的按键）
-        RegisterInput("Inpt_Test_01", HandleTestClass);
-        RegisterInput("Inpt_Test_02", HandleTestClass_003);
+        RegisterInput("MoveUp", HandleMoveUp);
+        RegisterInput("MoveDown", HandleMoveDown);
+        RegisterInput("MoveLeft", HandleMoveLeft);
+        RegisterInput("MoveRight", HandleMoveRight);
+
         RegisterInput("Attack", HandleAttackResult);
         RegisterInput("Interact", HandleInteractResult);
+        RegisterInput("Inpt_Test_01", HandleTestClass);
+        RegisterInput("Inpt_Test_02", HandleTestClass_002);
     }
+
+    private void HandleMoveUp(EntityInputEvent e)
+    {
+        if (e.KeyState == InputKeyState.Down) _up = true;
+        else if (e.KeyState == InputKeyState.Up) _up = false;
+    }
+    private void HandleMoveDown(EntityInputEvent e)
+    {
+        if (e.KeyState == InputKeyState.Down) _down = true;
+        else if (e.KeyState == InputKeyState.Up) _down = false;
+    }
+    private void HandleMoveLeft(EntityInputEvent e)
+    {
+        if (e.KeyState == InputKeyState.Down) _left = true;
+        else if (e.KeyState == InputKeyState.Up) _left = false;
+    }
+    private void HandleMoveRight(EntityInputEvent e)
+    {
+        if (e.KeyState == InputKeyState.Down) _right = true;
+        else if (e.KeyState == InputKeyState.Up) _right = false;
+    }
+
 
     private void Update()
     {
-        // 1. 每帧向 InputManager 询问真实物理状态
-        bool isUp = InputManager.Instance.IsActionHeld("MoveUp");
-        bool isDown = InputManager.Instance.IsActionHeld("MoveDown");
-        bool isLeft = InputManager.Instance.IsActionHeld("MoveLeft");
-        bool isRight = InputManager.Instance.IsActionHeld("MoveRight");
-
-        // 2. 收集基础输入方向
-        float h = (isRight ? 1 : 0) - (isLeft ? 1 : 0);
-        float v = (isUp ? 1 : 0) - (isDown ? 1 : 0);
+        float h = (_right ? 1 : 0) - (_left ? 1 : 0);
+        float v = (_up ? 1 : 0) - (_down ? 1 : 0);
 
         Vector3 localInput = new Vector3(h, 0, v);
-
         if (localInput.sqrMagnitude < 0.01f)
         {
             _finalMoveDir = Vector3.zero;
@@ -71,29 +91,6 @@ public class CharacterInputEntry : EntityInputEntry, INeedEventEntry, IEntitySta
         transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, RotateSpeed * Time.deltaTime);
     }
 
-    // ========== 其他保留的测试逻辑 ==========
-    private void HandleMoveDown(EntityInputEvent e)
-    {
-        if (e.KeyState != InputKeyState.Down) return;
-
-        TestEntry testEntry = null;
-        foreach (var script in Entity.LogicScripts)
-        {
-            if (script is TestEntry te) { testEntry = te; break; }
-        }
-
-        if (testEntry != null) testEntry.TEST_001();
-    }
-
-    private void HandleMoveRight(EntityInputEvent e)
-    {
-        if (e.KeyState != InputKeyState.Down) return;
-
-        if (EventEntry != null)
-        {
-            EventEntry.EmitFromExternal(this, nameof(InputMoveToEvent), new List<string> { "Pawn_0005" }, 2, "InputTest");
-        }
-    }
 
     [EventPublishAttr]
     public void InputMoveToEvent(List<string> UUIDS, int vle, string name) { }
@@ -104,6 +101,8 @@ public class CharacterInputEntry : EntityInputEntry, INeedEventEntry, IEntitySta
 
     private void HandleTestClass(EntityInputEvent e)
     {
+        _stateMachine.TryChangeLifecycle(EntityLifecycleState.Alive);
+        _stateMachine.TryChangeAction(EntityActionState.Idle);
         if (e.KeyState != InputKeyState.Down) return;
 
         var snapshot = new Event_Class_Test_001 { TestName = "TestEventClass" };
@@ -125,6 +124,7 @@ public class CharacterInputEntry : EntityInputEntry, INeedEventEntry, IEntitySta
 
     private void HandleTestClass_002(EntityInputEvent e)
     {
+        _stateMachine.TryChangeAction(EntityActionState.Attacking);
         if (e.KeyState != InputKeyState.Down) return;
 
         var snapshot = new Event_Class_Test_001 { TestName = "TestEventClass" };
@@ -158,8 +158,13 @@ public class CharacterInputEntry : EntityInputEntry, INeedEventEntry, IEntitySta
 
     private void HandleAttackResult(EntityInputEvent e)
     {
-        //测试更改状态
-        _stateMachine.TryChangeAction(EntityActionState.Attacking);
+        ////测试更改状态
+        var attacking = _stateMachine.TryChangeAction(EntityActionState.Attacking);
+        if (!attacking)
+        {
+            Debug.LogWarning("攻击状态被拦截！");
+            return;
+        }
         //测试添加Buff
         _stateMachine.AddBuff("Burning");
 

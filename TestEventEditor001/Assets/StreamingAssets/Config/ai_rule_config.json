@@ -1,4 +1,4 @@
 ﻿{
-  "ActionRules": [{"SourceState":"Idle","BlockedActions":["Moving","Attacking"]}],
+  "ActionRules": [{"SourceState":"Idle","BlockedActions":[]}],
   "LifecycleRules": [{"SourceState":"Dead","BlockedActions":["Moving","Attacking"]}]
 }

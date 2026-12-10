@@ -67,6 +67,11 @@ public partial class TestEntry : EventEntryBase, IEntityStateMachineProvider
     public void Buff_Test_001(EntityStateSnapshot snapshot)
     {
         Debug.Log("接收到伤害事件");
+        if (_stateMachine == null)
+        {
+            Debug.Log($"该物体没有状态机，ID:{Entity.UUID}");
+            return;
+        }
         foreach (var Buff in snapshot.Tags)
         {
             Debug.Log($"收到状态：{Buff}");
