@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-01-01T00:00:00Z",
+  "minAppVersion": "",
+  "note": "逻辑状态默认配置基线",
+  "files": [
+    { "name": "player_state_storage.json", "md5": "" },
+    { "name": "ai_state_storage.json", "md5": "" },
+    { "name": "logic_state_camera_rig.json", "md5": "" },
+    { "name": "logic_state_pawn_attack_range.json", "md5": "" }
+  ]
+}

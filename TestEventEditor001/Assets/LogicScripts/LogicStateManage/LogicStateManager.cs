@@ -25,8 +25,6 @@ public class LogicStateManager : MonoBehaviour
     private static LogicStateManager _instance;
     public static LogicStateManager Instance => _instance;
 
-    private const string RegistryFileName = "logic_state_registry.json";
-
     /// <summary>所有逻辑状态是否注入完成</summary>
     public bool IsAllStateInjected { get; private set; }
 
@@ -49,6 +47,9 @@ public class LogicStateManager : MonoBehaviour
     // 逻辑状态保底默认目录（预留，每局初始重置用，以后走热更）
     private static string DefaultDir => Path.Combine(ConfigPaths.DefaultRoot, ConfigDirs.LogicStateDefault);
 
+    // 本地默认目录（热更 + 首次复制，persistentDataPath 下可写）
+    private static string LocalDefaultDir => Path.Combine(ConfigPaths.SaveRoot, ConfigDirs.LogicStateDefault);
+
 
 
     private void Awake()
@@ -62,13 +63,35 @@ public class LogicStateManager : MonoBehaviour
         _instance = this;
         DontDestroyOnLoad(gameObject);
 
+        EnsureLocalDefault();   // ← 新增
+
         Debug.Log("[LogicStateManager] 逻辑脚本数值注入器初始化完成");
     }
+
+    /// <summary>
+    /// 首次启动：把出厂默认配置复制到本地默认目录。
+    /// 之后热更只更新本地默认目录，出厂目录保持只读。
+    /// 注：热更若已成功，本地默认目录已存在，这里会直接跳过。
+    /// </summary>
+    private void EnsureLocalDefault()
+    {
+        if (Directory.Exists(LocalDefaultDir)) return;
+        if (!Directory.Exists(DefaultDir)) return;   // 出厂默认还没生成，跳过
+
+        Directory.CreateDirectory(LocalDefaultDir);
+        foreach (var file in Directory.GetFiles(DefaultDir))
+        {
+            string fileName = Path.GetFileName(file);
+            File.Copy(file, Path.Combine(LocalDefaultDir, fileName), true);
+        }
+        Debug.Log("[LogicStateManager] 首次启动，已复制出厂默认配置到本地默认目录");
+    }
+
 
     /// <summary>从 LogicState 目录读注册表（存档目录优先，回退保底默认目录）。</summary>
     private LogicStateRegistry LoadRegistry()
     {
-        string json = ReadStateFile(RegistryFileName);
+        string json = ReadRegistryFile();   // ← 原来 ReadStateFile(RegistryFileName)
         if (string.IsNullOrEmpty(json)) return null;
         try { return JsonUtility.FromJson<LogicStateRegistry>(json); }
         catch (Exception e)
@@ -77,6 +100,18 @@ public class LogicStateManager : MonoBehaviour
             return null;
         }
     }
+
+    /// <summary>
+    /// 读注册表：固定从出厂默认目录读。
+    /// 未来 registry 接热更时，改为先读本地默认目录（LocalDefaultDir），回退出厂目录。
+    /// </summary>
+    private string ReadRegistryFile()
+    {
+        string defPath = Path.Combine(DefaultDir, ConfigDirs.LogicStateRegistryFile);
+        if (File.Exists(defPath)) return File.ReadAllText(defPath);
+        return null;
+    }
+
 
     #region 保存
     public void SaveAllStates()
@@ -333,12 +368,17 @@ public class LogicStateManager : MonoBehaviour
             if (File.Exists(savePath)) return File.ReadAllText(savePath);
         }
 
-        // 保底是两种模式的兜底（重置模式直接落到这里）
+        // 本地默认（热更后的默认数据）
+        string localPath = Path.Combine(LocalDefaultDir, fileName);
+        if (File.Exists(localPath)) return File.ReadAllText(localPath);
+
+        // 出厂默认（兜底）
         string defPath = Path.Combine(DefaultDir, fileName);
         if (File.Exists(defPath)) return File.ReadAllText(defPath);
 
         return null;
     }
+
 
     #endregion
 

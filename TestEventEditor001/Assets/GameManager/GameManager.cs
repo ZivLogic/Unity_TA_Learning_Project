@@ -15,6 +15,9 @@ public class GameManager : MonoBehaviour
     [Header("输入配置远程地址（末尾带 /）")]
     [SerializeField] private string inputConfigBaseUrl = "http://127.0.0.1:8000/Input_Config/";
 
+    [Header("逻辑状态默认配置远程地址（末尾带 /）")]
+    [SerializeField] private string logicStateBaseUrl = "http://127.0.0.1:8000/LogicState_Default/";
+
 
 
     [Header("是否启用远程配置检查")]
@@ -25,6 +28,8 @@ public class GameManager : MonoBehaviour
     private readonly EventConfigSource _eventConfigSource = new EventConfigSource();
 
     private readonly InputConfigSource _inputConfigSource = new InputConfigSource();
+
+    private readonly LogicStateDefaultSource _logicStateDefaultSource = new LogicStateDefaultSource();
 
 
     private void Awake()
@@ -87,6 +92,12 @@ public class GameManager : MonoBehaviour
             _inputConfigSource,
             inputConfigBaseUrl + "version.json",
             inputConfigBaseUrl);
+
+        // 逻辑状态默认配置热更
+        yield return CheckAndUpdateOne(
+            _logicStateDefaultSource,
+            logicStateBaseUrl + "version.json",
+            logicStateBaseUrl);
 
     }
 
