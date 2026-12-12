@@ -17,13 +17,13 @@ namespace EventSystemV2
         //发布事件与系统ID的关系映射
         private static Dictionary<string, string> PublishEventDict = new();
 
-        //监听事件与系统ID的关系映射
-        private static Dictionary<string, string> ListenEventDict = new();
+        //监听方法 → 系统ID（方法级映射：一个事件有多个监听方法，可分属不同系统）
+        private static Dictionary<string, string> ListenMethodDict = new();
 
-        //是否可发布
-        private static Dictionary<PackageEvent, bool> CanPublishDict = new();
-        //是否可监听
-        private static Dictionary<PackageEvent, bool> CanListenDict = new();
+        //是否可发布/监听
+        private static Dictionary<string, bool> CanPublishDict = new();
+        private static Dictionary<string, bool> CanListenDict = new();
+
 
 
         //初始化配置
@@ -59,16 +59,15 @@ namespace EventSystemV2
                         //Debug.Log($"系统层注册发布事件：{evt.Value.EventClassFullName}, 系统ID：{ID.Key}");
                     }
                 }
-                foreach (var ID in IsEnableID)
+                // 监听侧：方法级映射（一个事件多个监听方法可分属不同系统，用 ListenMethodToSystemID）
+                if (evt.Value.ListenMethodToSystemID == null) continue;
+                if (!evt.Value.GlobalEnable) continue;
+                foreach (var kv in evt.Value.ListenMethodToSystemID)
                 {
-                    foreach (var kv in evt.Value.ListenSysId)
-                    {
-                        if (kv != ID.Key || !evt.Value.GlobalEnable)
-                        { continue; }
-                        ListenEventDict[evt.Value.EventClassFullName] = ID.Key;
-                        //Debug.Log($"系统层注册监听事件：{evt.Value.EventClassFullName}, 系统ID：{ID.Key}");
-                    }
+                    if (string.IsNullOrEmpty(kv.Value)) continue;
+                    ListenMethodDict[kv.Key] = kv.Value;
                 }
+
             }
 
         }
@@ -81,54 +80,43 @@ namespace EventSystemV2
             IsEnableID.Clear();
             NoEnableID.Clear();
             PublishEventDict.Clear();
-            ListenEventDict.Clear();
+            ListenMethodDict.Clear();
             CanPublishDict.Clear();
             CanListenDict.Clear();
         }
 
-        //校验是否可发布
-        public static bool CanPublish(PackageEvent evt)
+        //校验是否可发布（发布侧系统开关：系统未启用则拦截）
+        public static bool CanPublish(string eventClassFullName)
         {
-            //如果有缓存
-            if (CanPublishDict.TryGetValue(evt, out bool canPublish))
+            if (CanPublishDict.TryGetValue(eventClassFullName, out bool canPublish))
                 return canPublish;
-            //没有缓存
-            if (PublishEventDict.TryGetValue(evt.EventClassFullName, out var SysID))
+
+            if (PublishEventDict.TryGetValue(eventClassFullName, out var SysID))
             {
                 if (IsEnableID.TryGetValue(SysID, out var value))
                 {
-                    if (value.PublishEvent.TryGetValue(evt.EventClassFullName, out bool publish))
+                    if (value.PublishEvent.TryGetValue(eventClassFullName, out bool publish))
                     {
-                        //刷新缓存
-                        CanPublishDict[evt] = publish;
+                        CanPublishDict[eventClassFullName] = publish;
                         return publish;
                     }
                 }
             }
-            //没有配置默认不发布
             return false;
         }
 
-        //校验是否可监听
-        public static bool CanListen(PackageEvent evt)
+        //校验是否可监听（监听侧系统开关：方法所属系统未启用则拦截）
+        public static bool CanListen(string listenFullName)
         {
-            //如果有缓存
-            if (CanListenDict.TryGetValue(evt, out bool canListen))
+            if (CanListenDict.TryGetValue(listenFullName, out bool canListen))
                 return canListen;
-            //没有缓存
-            if (ListenEventDict.TryGetValue(evt.EventClassFullName, out var SysID))
+
+            if (ListenMethodDict.TryGetValue(listenFullName, out var sysId))
             {
-                if (IsEnableID.TryGetValue(SysID, out var value))
-                {
-                    if (value.ListenEvent.TryGetValue(evt.EventClassFullName, out bool listen))
-                    {
-                        //刷新缓存
-                        CanListenDict[evt] = listen;
-                        return listen;
-                    }
-                }
+                bool enabled = IsEnableID.ContainsKey(sysId);
+                CanListenDict[listenFullName] = enabled;
+                return enabled;
             }
-            //没有配置默认不监听
             return false;
         }
     }

@@ -75,7 +75,7 @@ public class CameraRigScript : LogicScriptBase
     {
         if (Entity?.LogicObject == null) return;
 
-        _character = Entity.LogicObject.transform;
+        _character = Entity.Root.transform;
         _cam = FindCamera();
 
         if (_cam != null)

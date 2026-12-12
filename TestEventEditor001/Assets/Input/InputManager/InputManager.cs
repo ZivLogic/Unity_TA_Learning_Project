@@ -681,51 +681,6 @@ public class InputManager : MonoBehaviour
         return _outputs;
     }
 
-    // ========== 暴露接口 ==========
-    /// <summary>
-    /// 查询指定动作当前是否处于按住（按下/持续）状态
-    /// </summary>
-    public bool IsActionHeld(string actionKey)
-    {
-        if (string.IsNullOrEmpty(actionKey)) return false;
-
-        // 1. 先从单键表找
-        foreach (var cfg in _singleBinds)
-        {
-            if (cfg.ActionKey == actionKey)
-            {
-                var state = GetSingleState(cfg);
-                return state == InputKeyState.Down || state == InputKeyState.Hold;
-            }
-        }
-
-        // 2. 如果是组合键，检查所有绑定的物理键是否按住
-        foreach (var cfg in _comboBinds)
-        {
-            if (cfg.ActionKey == actionKey)
-            {
-                // 只要组合里的所有键都按着，就算处于按下状态
-                return CheckCombo(cfg);
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 根据物理按键字符串（如 "W"）查询是否按住
-    /// </summary>
-    public bool IsKeyHeldByString(string keyStr)
-    {
-        if (string.IsNullOrEmpty(keyStr)) return false;
-        var code = InputHelper.StringToKeyCode(keyStr);
-        if (code == KeyCode.None) return false;
-
-        // 直接向底层的双帧快照要当前状态
-        var state = _snapshot.GetKeyState(code);
-        return state == InputKeyState.Down || state == InputKeyState.Hold;
-    }
-
     public void ClearOutput()
     {
         ReturnOutputs();

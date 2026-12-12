@@ -48,8 +48,6 @@ public abstract class EventEntryBase : LogicScriptBase
         }
     }
 
-    protected void Emit(PackageEvent evt) => EventUtil.EmitEvent(evt);
-
     /// <summary>
     /// 供同实体的其他组件（如输入脚本）借用入口代发事件
     /// </summary>

@@ -12,15 +12,6 @@ namespace EventSystemV2
         #region 所有配置
         public static SysIdConfigRoot GlobalSysConfig { get; set; }
         public static EventConfigRoot GlobalEventConfig { get; set; }
-        //{
-        //    get => _globalEventConfig;
-        //    set
-        //    {
-        //        Debug.Log($"GlobalEventConfig被修改！旧值：{_globalEventConfig?.GetHashCode()}，新值：{value?.GetHashCode()}");
-        //        Debug.Log($"调用堆栈：{Environment.StackTrace}");
-        //        _globalEventConfig = value;
-        //    }
-        //}
         public static LogConfigRoot GlbalEventLogConfig { get; set; }
         public static VersionConfigRoot VersionConfig { get; set; }
 

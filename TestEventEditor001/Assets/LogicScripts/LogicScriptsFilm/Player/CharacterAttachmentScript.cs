@@ -15,7 +15,7 @@ public class CharacterAttachmentScript : LogicScriptBase
 
         // 在主角的逻辑根节点下，生成枪口挂载点
         var muzzleGo = new GameObject("MuzzlePoint");
-        muzzleGo.transform.SetParent(Entity.LogicObject.transform, false);
+        muzzleGo.transform.SetParent(Entity.Root.transform, false);
 
         // 设置偏移（你可以以后把它写进配置里）
         muzzleGo.transform.localPosition = new Vector3(0f, 1.2f, 1f);

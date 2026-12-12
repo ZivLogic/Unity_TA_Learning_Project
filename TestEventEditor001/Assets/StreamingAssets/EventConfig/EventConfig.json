@@ -296,29 +296,29 @@
       },
       "IsOldEvent": false
     },
-    "TEST_EVENT_003": {
-      "EventName": "TEST_EVENT_003",
-      "EventClassFullName": "E_TEST_EVENT_003",
+    "TEST_004": {
+      "EventName": "TEST_004",
+      "EventClassFullName": "E_TEST_004",
       "QueueType": 0,
       "GlobalEnable": true,
-      "EventPublish": "CharacterInputEntry.Test_Class_Event_003",
+      "EventPublish": "CharacterInputEntry.TestEventPublish_004",
       "EventListen": [
-        "TestEntry.Test_Class_Event_003"
+        "TestEntry.TestEventListen_004"
       ],
       "ListenMethodDict": {
-        "TestEntry.Test_Class_Event_003": "Test_Class_Event_003"
+        "TestEntry.TestEventListen_004": "TestEventListen_004"
       },
       "PublishSysId": [
-        "TEST_002"
+        "TEST4"
       ],
       "ListenSysId": [
-        "TEST_002"
+        "TEST4"
       ],
       "PublishMethodToSystemID": {
-        "CharacterInputEntry.Test_Class_Event_003": "TEST_002"
+        "CharacterInputEntry.TestEventPublish_004": "TEST4"
       },
       "ListenMethodToSystemID": {
-        "TestEntry.Test_Class_Event_003": "TEST_002"
+        "TestEntry.TestEventListen_004": "TEST4"
       },
       "PublishClassList": [
         "CharacterInputEntry"
@@ -327,30 +327,33 @@
         "TestEntry"
       ],
       "PublishClassName": {
-        "CharacterInputEntry.Test_Class_Event_003": "CharacterInputEntry"
+        "CharacterInputEntry.TestEventPublish_004": "CharacterInputEntry"
       },
       "ListenClassName": {
-        "TestEntry.Test_Class_Event_003": "TestEntry"
+        "TestEntry.TestEventListen_004": "TestEntry"
       },
       "PublishKey": {
-        "CharacterInputEntry.Test_Class_Event_003": [
+        "CharacterInputEntry.TestEventPublish_004": [
           "UUIDS",
-          "TEST"
+          "value",
+          "msg"
         ]
       },
       "ListenKey": {
-        "TestEntry.Test_Class_Event_003": [
-          "test"
+        "TestEntry.TestEventListen_004": [
+          "value",
+          "msg"
         ]
       },
       "KeyConnection": {
-        "CharacterInputEntry.Test_Class_Event_003_TestEntry.Test_Class_Event_003": {
-          "test": "TEST"
+        "CharacterInputEntry.TestEventPublish_004_TestEntry.TestEventListen_004": {
+          "value": "value",
+          "msg": "msg"
         }
       },
       "CodePath": {
-        "EventClass": "Assets/Scripts/Generated/Events/E_TEST_EVENT_003.cs",
-        "Binding": "Assets/Scripts/Generated/Bindings/Binding_E_TEST_EVENT_003.cs"
+        "EventClass": "Assets/Scripts/Generated/Events/E_TEST_004.cs",
+        "Binding": "Assets/Scripts/Generated/Bindings/Binding_E_TEST_004.cs"
       },
       "IsOldEvent": false
     }
@@ -361,6 +364,7 @@
       "Test_Class_Event",
       "Test_Class_Event_002",
       "Test_Class_Event_003",
+      "TestEventPublish_004",
       "OnShootPublish",
       "OnInteractPublish"
     ],
@@ -371,25 +375,12 @@
       "Test_Class_Event",
       "Test_Class_Event_002",
       "Test_Class_Event_003",
-      "Buff_Test_001"
-    ],
-    "TestPublish": [
-      "TestEventPublish",
-      "TestEventPublish002",
-      "Test_CLASSevnt",
-      "GameOBJ",
-      "Test_ConfigData"
+      "Buff_Test_001",
+      "TestEventListen_004"
     ],
     "EVent_TEst": [
       "EVentINit",
       "EVentOUTit"
-    ],
-    "TestListen": [
-      "TestEventListen",
-      "TestEvent002",
-      "TestEventlISTEN_CLASS_003",
-      "TestLisenGameObj",
-      "TestConfigData"
     ]
   },
   "ListenMethodInstances": {
@@ -399,7 +390,8 @@
       "Test_Class_Event",
       "Test_Class_Event_002",
       "Buff_Test_001",
-      "Test_Class_Event_003"
+      "Test_Class_Event_003",
+      "TestEventListen_004"
     ],
     "TestListen": [
       "TestEventListen",
@@ -418,7 +410,7 @@
     "CharacterInputEntry.Test_Class_Event": "EVENTCLASS_001",
     "CharacterInputEntry.Test_Class_Event_002": "EVENTTESTCLASS_002",
     "CharacterInputEntry.OnShootPublish": "BUFF_TEST_001",
-    "CharacterInputEntry.Test_Class_Event_003": "TEST_EVENT_003"
+    "CharacterInputEntry.TestEventPublish_004": "TEST_004"
   },
   "ListenMethodToEvent": {
     "TestEntry.TestEventListen": "TEST_001",
@@ -426,6 +418,6 @@
     "TestEntry.Test_Class_Event": "EVENTCLASS_001",
     "TestEntry.Test_Class_Event_002": "EVENTTESTCLASS_002",
     "TestEntry.Buff_Test_001": "BUFF_TEST_001",
-    "TestEntry.Test_Class_Event_003": "TEST_EVENT_003"
+    "TestEntry.TestEventListen_004": "TEST_004"
   }
 }

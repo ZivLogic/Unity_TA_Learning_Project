@@ -84,11 +84,11 @@ public class CharacterInputEntry : EntityInputEntry, INeedEventEntry, IEntitySta
         }
 
         // 4. 执行移动
-        transform.position += _finalMoveDir * MoveSpeed * Time.deltaTime;
+        Entity.Root.transform.position += _finalMoveDir * MoveSpeed * Time.deltaTime;
 
         // 5. 角色平滑转身
         Quaternion targetRot = Quaternion.LookRotation(_finalMoveDir);
-        transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, RotateSpeed * Time.deltaTime);
+        Entity.Root.transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, RotateSpeed * Time.deltaTime);
     }
 
 
@@ -154,7 +154,22 @@ public class CharacterInputEntry : EntityInputEntry, INeedEventEntry, IEntitySta
     [EventPublishAttr]
     public void Test_Class_Event_003(List<string> UUIDS, string TEST) { }
 
+    #region 测试方法4
+    private void Test_Event_004(EntityInputEvent e)
+    {
+        if (e.KeyState != InputKeyState.Down)return;
+        if (EventEntry != null)
+        {
+            EventEntry.EmitFromExternal(this, nameof(TestEventPublish_004), new List<string> { "Pawn_0005" }, 1, "测试事件4");
+        }
+    }
 
+    [EventPublishAttr]
+    public void TestEventPublish_004(List<string> UUIDS, int value, string msg)
+    {
+        EventUtil.EmitToTargets(this, nameof(TestEventPublish_004), UUIDS, value, msg);
+    }
+    #endregion
 
     private void HandleAttackResult(EntityInputEvent e)
     {

@@ -167,7 +167,7 @@ namespace EventSystemV2
         // ========== 事件总览页 ==========
         private void DrawOverviewPage()
         {
-            foreach (var kv in AllEvents)
+            foreach (var kv in AllEvents.ToList())   // 快照遍历，遍历中删原字典安全
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(kv.Key, GUILayout.Width(150));
@@ -739,22 +739,30 @@ namespace EventSystemV2
 
             // 2. 发布方信息
             item.EventPublish = EditingEvent.EventPublish;
-            string[] publishParts = EditingEvent.EventPublish.Split('.');
+
+            // 防越界：发布方为空或格式不对（如缺少点号）时，Split 结果不足 2 段会 IndexOutOfRange
+            string[] publishParts = EditingEvent.EventPublish?.Split('.') ?? Array.Empty<string>();
+            if (publishParts.Length < 2)
+            {
+                Debug.LogWarning($"[EventEditorWindow] 发布方法格式错误：{EditingEvent.EventPublish}，无法生成配置");
+                return null;
+            }
             string publishClassName = publishParts[0];
             string publishMethodName = publishParts[1];
 
+
             item.PublishClassList = new List<string> { publishClassName };
             item.PublishClassName = new Dictionary<string, string>
-    {
-        { EditingEvent.EventPublish, publishClassName }
-    };
+            {
+                { EditingEvent.EventPublish, publishClassName }
+            };
 
             // 发布方系统ID
             item.PublishSysId = new List<string> { SelectedPublishSysId };
             item.PublishMethodToSystemID = new Dictionary<string, string>
-    {
-        { EditingEvent.EventPublish, SelectedPublishSysId }
-    };
+            {
+                { EditingEvent.EventPublish, SelectedPublishSysId }
+            };
 
             // 3. 监听方信息
             item.EventListen = new List<string>(EditingEvent.EventListen);
@@ -904,7 +912,7 @@ namespace EventSystemV2
             string publishSysId = eventItem.PublishMethodToSystemID?.GetValueOrDefault(eventItem.EventPublish, "");
             if (!string.IsNullOrEmpty(publishSysId) && AllSysIds.ContainsKey(publishSysId))
             {
-                AllSysIds[publishSysId].PublishEvent?.Remove(eventName);
+                AllSysIds[publishSysId].PublishEvent?.Remove(eventItem.EventClassFullName);
             }
 
             foreach (var listenMethod in eventItem.EventListen)
@@ -912,7 +920,7 @@ namespace EventSystemV2
                 string listenSysId = eventItem.ListenMethodToSystemID?.GetValueOrDefault(listenMethod, "");
                 if (!string.IsNullOrEmpty(listenSysId) && AllSysIds.ContainsKey(listenSysId))
                 {
-                    AllSysIds[listenSysId].ListenEvent?.Remove(eventName);
+                    AllSysIds[listenSysId].ListenEvent?.Remove(eventItem.EventClassFullName);
                 }
             }
 

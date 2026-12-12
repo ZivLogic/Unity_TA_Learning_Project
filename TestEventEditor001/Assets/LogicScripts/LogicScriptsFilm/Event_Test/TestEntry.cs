@@ -95,6 +95,14 @@ public partial class TestEntry : EventEntryBase, IEntityStateMachineProvider
 
         TestEventPublish(list,Value, MSG);
     }
+
+    #region 测试方法4
+    [EventListenAttr]
+    public void TestEventListen_004(int value, string msg)
+    {
+        Debug.Log($"接收方接受到事件，事件值：{value},事件名：{msg},实体ID:{Entity.UUID}");
+    }
+    #endregion
 }
 
 public class Event_Class_Test_001

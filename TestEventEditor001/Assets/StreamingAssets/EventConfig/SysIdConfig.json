@@ -54,14 +54,14 @@
         "E_BUFF_TEST_001": true
       }
     },
-    "TEST_002": {
-      "SysId": "TEST_002",
+    "TEST4": {
+      "SysId": "TEST4",
       "Remark": "",
       "PublishEvent": {
-        "E_TEST_EVENT_003": true
+        "E_TEST_004": true
       },
       "ListenEvent": {
-        "E_TEST_EVENT_003": true
+        "E_TEST_004": true
       }
     }
   },
@@ -82,8 +82,8 @@
     "ATRRCH": [
       "CharacterInputEntry.OnShootPublish"
     ],
-    "TEST_002": [
-      "CharacterInputEntry.Test_Class_Event_003"
+    "TEST4": [
+      "CharacterInputEntry.TestEventPublish_004"
     ]
   },
   "SysIDToListenMethod": {
@@ -102,8 +102,8 @@
     "ATRRCH": [
       "TestEntry.Buff_Test_001"
     ],
-    "TEST_002": [
-      "TestEntry.Test_Class_Event_003"
+    "TEST4": [
+      "TestEntry.TestEventListen_004"
     ]
   }
 }
