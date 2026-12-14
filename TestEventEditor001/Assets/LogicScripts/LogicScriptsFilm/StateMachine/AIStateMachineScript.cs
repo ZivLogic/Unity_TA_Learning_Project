@@ -60,7 +60,8 @@ public class AIStateMachineScript : EntityStateMachineBase
     string uuid, string tag,
     string lifecycle, string action,
     string prePauseLifecycle, string prePauseAction,
-    List<string> buffs)
+    List<string> buffs,
+    SerializableVector3 position)
     {
         return new AIStateContainer.AIStateEntry
         {
@@ -70,14 +71,16 @@ public class AIStateMachineScript : EntityStateMachineBase
             Action = action,
             PrePausedLifecycle = prePauseLifecycle,
             PrePausedAction = prePauseAction,
-            Buffs = buffs
+            Buffs = buffs,
+            Position = position   // ÐÂÔö
         };
     }
+
 
     private void LoadAIState(ILogicStateEntry entry)
     {
         var data = (AIStateContainer.AIStateEntry)entry;
-        RestoreCoreState(data.Lifecycle, data.Action, data.PrePausedLifecycle, data.PrePausedAction, data.Buffs);
+        RestoreCoreState(data.Lifecycle, data.Action, data.PrePausedLifecycle, data.PrePausedAction, data.Buffs, data.Position);
     }
 
 }

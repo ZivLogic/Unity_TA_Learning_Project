@@ -78,8 +78,15 @@ public class PoolFactory : IFactoryStep
 
         var entity = pool.Pop();
         if (entity != null)
+        {
+            // 【出池钩子】物体已激活，恢复初始状态
+            foreach (var s in entity.LogicScripts)
+                if (s is LogicScriptBase logic) logic.OnUnpooled();
+
             Debug.Log($"[PoolFactory] 从对象池取出: {entity.Blueprint.blueprintId} (剩余: {pool.Count})");
+        }
         return entity;
+
     }
 
     public void ReturnToPool(Entity entity)
@@ -107,6 +114,11 @@ public class PoolFactory : IFactoryStep
         }
 
         var pool = GetOrCreatePool(poolConfig);
+
+        // 【入池钩子】先清理运行时状态，再隐藏（物体此时还激活着，脚本能正常操作）
+        foreach (var s in entity.LogicScripts)
+            if (s is LogicScriptBase logic) logic.OnPooled();
+
         pool.Push(entity);
 
         Debug.Log($"[PoolFactory] 实体放回对象池: {entity.EntityId} → {poolId} (池内: {pool.Count})");

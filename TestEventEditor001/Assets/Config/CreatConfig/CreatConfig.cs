@@ -221,6 +221,20 @@ public class CreatConfig : MonoBehaviour
             },
             new Dictionary<string, object>
             {
+                { "scriptId", "enemy_ai_script" },
+                { "scriptName", "EnemyAIScript" },
+                { "executionOrder", 0 },
+                { "enabled", true }
+            },
+            new Dictionary<string, object>
+            {
+                { "scriptId", "health_script" },
+                { "scriptName", "HealthScript" },
+                { "executionOrder", 0 },
+                { "enabled", true }
+            },
+            new Dictionary<string, object>
+            {
                 { "scriptId", "camera_rig" },
                 { "scriptName", "CameraRigScript" },
                 { "executionOrder", 0 },
@@ -240,6 +254,13 @@ public class CreatConfig : MonoBehaviour
             new Dictionary<string, object>
             {
                 { "poolId", "pawn_pool" },
+                { "preloadCount", 5 },
+                { "maxSize", 20 },
+                { "autoExpand", true }
+            },
+            new Dictionary<string, object>
+            {
+                { "poolId", "AI_Pool_Test" },
                 { "preloadCount", 5 },
                 { "maxSize", 20 },
                 { "autoExpand", true }
@@ -276,8 +297,8 @@ public class CreatConfig : MonoBehaviour
                 { "physicsConfigId", "ball_physics" },
                 { "materialId", "" },
                 { "audioIds", new List<object> { "pawn_move" } },
-                { "logicScriptIds", new List<object> { "pawn_attack_range", "test_entry", "AI_state_machine_script" } },
-                { "poolId", "pawn_pool" }
+                { "logicScriptIds", new List<object> { "pawn_attack_range", "test_entry", "AI_state_machine_script", "enemy_ai_script", "health_script" } },
+                { "poolId", "AI_Pool_Test" }
             },
             new Dictionary<string, object>
             {
@@ -295,7 +316,8 @@ public class CreatConfig : MonoBehaviour
                     "player_tag",
                     "character_attachment_script",
                     "aim_line_script",
-                    "player_state_machine_script"
+                    "player_state_machine_script",
+                    "health_script"
                 } },
                 { "poolId", "pawn_pool" }
             },
@@ -460,43 +482,50 @@ public class CreatConfig : MonoBehaviour
     }
 
     //Âß¼­×´Ì¬
-    //private static void GenerateLogicState()
-    //{
-    //    var builder = new ConfigBuilder();
-    //    builder.Add("entries", new List<object>
-    //    {
-    //        new Dictionary<string, object>
-    //        {
-    //            {"containerId", "logic_state_pawn_attack_range" },
-    //            {"scriptName", "PawnAttackRange" },
-    //            {"containerType", "PawnAttackRangeStateContainer" },
-    //            {"savePath", "logic_state_pawn_attack_range.json" }
-    //        },
-    //        new Dictionary<string, object>
-    //        {
-    //            {"containerId", "player_state_storage" },
-    //            {"scriptName", "PlayerStateMachineScript" },
-    //            {"containerType", "PlayerStateContainer" },
-    //            {"savePath", "player_state_storage.json" }
-    //        },
-    //        new Dictionary<string, object>
-    //        {
-    //            {"containerId", "ai_state_storage" },
-    //            {"scriptName", "AIStateMachineScript" },
-    //            {"containerType", "AIStateContainer" },
-    //            {"savePath", "ai_state_storage.json" }
-    //        },
-    //        new Dictionary<string, object>
-    //        {
-    //            {"containerId", "logic_state_camera_rig" },
-    //            {"scriptName", "CameraRigScript" },
-    //            {"containerType", "CameraRigStateContainer" },
-    //            {"savePath", "logic_state_camera_rig.json" }
-    //        }
-    //    });
-    //    string filePath = Path.Combine(Application.streamingAssetsPath, "Config", "logic_state_registry.json");
-    //    builder.ExportToFileFormat(filePath);
-    //}
+    private static void GenerateLogicState()
+    {
+        var builder = new ConfigBuilder();
+        builder.Add("entries", new List<object>
+        {
+            new Dictionary<string, object>
+            {
+                {"containerId", "logic_state_pawn_attack_range" },
+                {"scriptName", "PawnAttackRange" },
+                {"containerType", "PawnAttackRangeStateContainer" },
+                {"savePath", "logic_state_pawn_attack_range.json" }
+            },
+            new Dictionary<string, object>
+            {
+                {"containerId", "player_state_storage" },
+                {"scriptName", "PlayerStateMachineScript" },
+                {"containerType", "PlayerStateContainer" },
+                {"savePath", "player_state_storage.json" }
+            },
+            new Dictionary<string, object>
+            {
+                {"containerId", "ai_state_storage" },
+                {"scriptName", "AIStateMachineScript" },
+                {"containerType", "AIStateContainer" },
+                {"savePath", "ai_state_storage.json" }
+            },
+            new Dictionary<string, object>
+            {
+                {"containerId", "health_storage" },
+                {"scriptName", "HealthScript" },
+                {"containerType", "HealthContainer" },
+                {"savePath", "health_storage.json" }
+            },
+            new Dictionary<string, object>
+            {
+                {"containerId", "logic_state_camera_rig" },
+                {"scriptName", "CameraRigScript" },
+                {"containerType", "CameraRigStateContainer" },
+                {"savePath", "logic_state_camera_rig.json" }
+            }
+        });
+        string filePath = Path.Combine(Application.streamingAssetsPath, "LogicState/Default", "logic_state_registry.json");
+        builder.ExportToFileFormat(filePath);
+    }
 
     //À¶Í¼×¢²á±í
     private static void GeneratePrductionLauncher()
@@ -652,7 +681,7 @@ public class CreatConfig : MonoBehaviour
         GenerateMapOverview();
         GenerateTerrainConfig();
         GenerateMapPlacements();
-        //GenerateLogicState();
+        GenerateLogicState();
         GeneratePrductionLauncher();
         GenerateEntityState_Player_Config();
         GenerateEntityStateBuffConfig();

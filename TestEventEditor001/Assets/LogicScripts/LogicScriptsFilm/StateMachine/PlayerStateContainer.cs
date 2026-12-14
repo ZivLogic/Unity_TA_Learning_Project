@@ -17,6 +17,8 @@ public class PlayerStateContainer
         public string PrePausedAction;        //暂停前活动状态
         // 存储格式："BuffName|RemainingTime"
         public List<string> Buffs;
+        public SerializableVector3 Position;   // 实体位置（存档用）
+
 
 
         public string GetUUID() => uuid;

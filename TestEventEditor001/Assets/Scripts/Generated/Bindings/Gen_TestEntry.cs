@@ -22,8 +22,11 @@ public partial class TestEntry
         // 绑定事件: E_BUFF_TEST_001
         RegisterMethod("Buff_Test_001", evt => 
             Buff_Test_001(((E_BUFF_TEST_001)evt).snapshot));
-        // 绑定事件: E_TEST_EVENT_003
-        RegisterMethod("Test_Class_Event_003", evt => 
-            Test_Class_Event_003(((E_TEST_EVENT_003)evt).TEST));
+        // 绑定事件: E_TEST_004
+        RegisterMethod("TestEventListen_004", evt => 
+            TestEventListen_004(((E_TEST_004)evt).value, ((E_TEST_004)evt).msg));
+        // 绑定事件: E_AI_Attack_Player_001
+        RegisterMethod("OnEnemyAttackListen", evt => 
+            OnEnemyAttackListen(((E_AI_Attack_Player_001)evt).damage));
     }
 }

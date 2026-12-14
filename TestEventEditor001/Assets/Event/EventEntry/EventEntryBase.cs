@@ -58,4 +58,15 @@ public abstract class EventEntryBase : LogicScriptBase
 
     public override void LoadFromEntry(ILogicStateEntry entry) { }
     public override ILogicStateEntry SaveToEntry() => null;
+
+    public override void OnPooled()
+    {
+        Shutdown();   // 入池注销事件入口
+    }
+
+    public override void OnUnpooled()
+    {
+        Initialize(); // 出池重新注册（RegisterMethod 是覆盖赋值，幂等安全）
+    }
+
 }

@@ -61,35 +61,29 @@ public abstract class EntityStateMachineBase : LogicScriptBase
 
     public virtual bool TryChangeAction(EntityActionState newAction)
     {
-        // 未就绪时拒绝状态变更，防止在初始化阶段被乱改
         if (!_isStateReady)
         {
             Debug.LogWarning($"[状态机] 未就绪，拒绝动作变更：{newAction}");
             return false;
         }
 
-        // 1. 生命周期拦截（比如死亡禁止攻击）
+        // 【提前】维持状态：已经是这个状态了，直接返回，不做规则拦截
+        // 语义：维持 ≠ 进入，维持当前状态不应该被"禁止进入"拦掉
+        if (_currentAction == newAction)
+            return true;
+
+        // 1. 生命周期拦截
         if (_lifecycleRules.TryGetValue(_currentLifecycle, out var blockedByLife) && blockedByLife.Contains(newAction))
         {
-            foreach(var rule in blockedByLife)
-            {
-                Debug.Log($"检测到{_currentLifecycle}的配置{rule}");
-            }
             Debug.LogWarning($"[状态机] 拦截：生命周期 {_currentLifecycle} 禁止动作 {newAction}");
             return false;
         }
 
-        // 2. 动作拦截（比如背包禁止移动）
+        // 2. 动作拦截
         if (_actionRules.TryGetValue(_currentAction, out var blockedByAction) && blockedByAction.Contains(newAction))
         {
             Debug.LogWarning($"[状态机] 拦截：动作 {_currentAction} 禁止动作 {newAction}");
             return false;
-        }
-
-        if (_currentAction == newAction)
-        {
-            Debug.Log($"{Entity.UUID}状态维持中，当前状态：{_currentAction}");
-            return true;
         }
 
         _currentAction = newAction;
@@ -97,6 +91,7 @@ public abstract class EntityStateMachineBase : LogicScriptBase
         Debug.Log($"{Entity.UUID}的状态变更！新状态：{newAction}");
         return true;
     }
+
     /// <summary>业务层唯一入口：变更生命周期状态。当前无生命周期转换规则表，直接写入。</summary>
     public virtual bool TryChangeLifecycle(EntityLifecycleState newLifecycle)
     {
@@ -173,6 +168,33 @@ public abstract class EntityStateMachineBase : LogicScriptBase
                     buff.NextTickTime += pauseDuration;
             }
         }
+    }
+
+    #endregion
+
+    #region 状态池化与出池
+    public override void OnPooled()
+    {
+        // 清 Buff 及其权威 Tag
+        foreach (var buff in _activeBuffs)
+            Entity.RemoveTag(buff.Meta.BuffName);
+        _activeBuffs.Clear();
+
+        // 生命周期切 Pooled，停止就绪
+        _currentLifecycle = EntityLifecycleState.Pooled;
+        Entity.Lifecycle = EntityLifecycleState.Pooled;
+        _isStateReady = false;
+
+        Debug.Log($"{Entity.UUID}的状态机入池，当前生命状态{Entity.Lifecycle}");
+    }
+
+    public override void OnUnpooled()
+    {
+        // 恢复到初始状态
+        _currentLifecycle = EntityLifecycleState.Alive;
+        _currentAction = EntityActionState.Idle;
+        SyncToEntity();
+        _isStateReady = true;
     }
 
     #endregion
@@ -337,26 +359,30 @@ public abstract class EntityStateMachineBase : LogicScriptBase
             UUID = Entity.UUID,
             Lifecycle = Entity.Lifecycle.ToString(),
             Action = Entity.Action.ToString(),
-            Tags = new List<string>(Entity.GetAllTags()).ToArray()
+            Tags = new List<string>(Entity.GetAllTags()).ToArray(),
+            Position = Entity.Root.transform.position   // 新增
         };
     }
 
+
     public override ILogicStateEntry SaveToEntry()
     {
-        // 通用：状态转字符串 + Buff 序列化都在基类完成，具体 Entry 类型交给子类
         return CreateStateEntry(
             Entity.UUID, Entity.Tag,
             _currentLifecycle.ToString(), _currentAction.ToString(),
             _prePauseLifecycle.ToString(), _prePauseAction.ToString(),
-            BuildBuffStrings());
+            BuildBuffStrings(),
+            SerializableVector3.FromVector3(Entity.Root.transform.position));   // 新增
     }
 
     /// <summary>子类实现：把通用状态数据包装成自己的 Entry 类型。</summary>
     protected abstract ILogicStateEntry CreateStateEntry(
-        string uuid, string tag,
-        string lifecycle, string action,
-        string prePauseLifecycle, string prePauseAction,
-        List<string> buffs);
+    string uuid, string tag,
+    string lifecycle, string action,
+    string prePauseLifecycle, string prePauseAction,
+    List<string> buffs,
+    SerializableVector3 position);
+
 
     /// <summary>通用：把当前 Buff 实例拍平成 "BuffName|RemainingTime" 字符串列表。</summary>
     protected List<string> BuildBuffStrings()
@@ -376,7 +402,8 @@ public abstract class EntityStateMachineBase : LogicScriptBase
     protected void RestoreCoreState(
         string lifecycle, string action,
         string prePauseLifecycle, string prePauseAction,
-        List<string> buffs)
+        List<string> buffs,
+        SerializableVector3 position)
     {
         if (Enum.TryParse(lifecycle, out EntityLifecycleState lc)) _currentLifecycle = lc;
         if (Enum.TryParse(action, out EntityActionState act)) _currentAction = act;
@@ -420,6 +447,9 @@ public abstract class EntityStateMachineBase : LogicScriptBase
 
             Entity.AddTag(buffName);
         }
+
+        // 恢复位置
+        Entity.Root.transform.position = position.ToVector3();
     }
 
     // 存储读取逻辑的注册表：Key = 数据类型（如 typeof(PlayerStateEntry)）

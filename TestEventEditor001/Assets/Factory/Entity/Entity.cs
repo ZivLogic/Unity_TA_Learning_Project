@@ -42,6 +42,32 @@ public class Entity
     // 逻辑脚本引用
     public List<MonoBehaviour> LogicScripts = new();
 
+    // 是否参与逻辑状态存档（false = 临时实体，如波次敌人，不逐个存档）
+    public bool SaveState = true;
+
+    // 脚本引用缓存（GetScript<T> 用）
+    private readonly Dictionary<Type, MonoBehaviour> _scriptCache = new();
+
+    /// <summary>按类型获取逻辑脚本（带缓存 + 缺失警告）。替代散落的 foreach 遍历查找。</summary>
+    public T GetScript<T>() where T : MonoBehaviour
+    {
+        var t = typeof(T);
+        if (_scriptCache.TryGetValue(t, out var cached) && cached != null)
+            return cached as T;
+
+        foreach (var s in LogicScripts)
+        {
+            if (s is T found)
+            {
+                _scriptCache[t] = found;
+                return found;
+            }
+        }
+
+        Debug.LogWarning($"[Entity] 未找到脚本 {typeof(T).Name}，实体 {UUID} 可能缺少该脚本（检查蓝图 logicScriptIds）");
+        return null;
+    }
+
     #region ===== 三维度状态黑板 =====
 
     // 1. 生命周期（包含存活、死亡、暂停）

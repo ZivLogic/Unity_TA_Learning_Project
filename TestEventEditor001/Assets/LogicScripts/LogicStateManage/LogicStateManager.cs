@@ -149,7 +149,7 @@ public class LogicStateManager : MonoBehaviour
     //保存单个父容器
     private void SaveContainer(LogicStateRegistry.LogicStateEntry entry, string targetDir)
     {
-        //1.获取脚本类型
+        // 1. 获取脚本类型
         var scriptType = FindScriptType(entry.scriptName);
         if (scriptType == null)
         {
@@ -157,33 +157,22 @@ public class LogicStateManager : MonoBehaviour
             return;
         }
 
-        //2.查找所有该类型的脚本实例
-        var scripts = FindAllScripts(scriptType);
-        if (scripts.Count == 0)
-        {
-            Debug.Log($"[LogicStateManager]没有找到{entry.scriptName} 实例");
-            return;
-        }
-
-        //3，收集数据
+        // 2. 收集数据（不存档的临时实体跳过）
         var entries = new List<object>();
-        foreach (var script in scripts)
+        foreach (var script in FindAllScripts(scriptType))
         {
-            if (script is LogicScriptBase logicBase)
-            {
-                var data = logicBase.SaveToEntry();
-                if (data != null)
-                {
-                    entries.Add(data);
-                }
-            }
+            if (script is not LogicScriptBase logicBase) continue;
+            if (logicBase.Entity != null && !logicBase.Entity.SaveState) continue;  // 跳过临时实体
+
+            var data = logicBase.SaveToEntry();
+            if (data != null) entries.Add(data);
         }
 
-        // 写入 JSON（末尾这行改）
+        // 3. 总是写文件（entries 为空也会清空旧配置，避免残留）
         WriteContainerToJson(entry, entries, targetDir);
-
         Debug.Log($"[LogicStateManager] 保存{entry.scriptName}: {entries.Count}条数据");
     }
+
 
 
     //对象转字典（通用方法）
@@ -223,6 +212,16 @@ public class LogicStateManager : MonoBehaviour
                     {"y", v2.y}
                 };
             }
+            else if (value is SerializableVector3 sv3)   // ← 新增
+            {
+                dict[field.Name] = new Dictionary<string, object>
+                {
+                    {"x", sv3.x},
+                    {"y", sv3.y},
+                    {"z", sv3.z}
+                };
+            }
+
             else
             {
                 dict[field.Name] = value;
@@ -376,6 +375,70 @@ public class LogicStateManager : MonoBehaviour
         string defPath = Path.Combine(DefaultDir, fileName);
         if (File.Exists(defPath)) return File.ReadAllText(defPath);
 
+        return null;
+    }
+
+
+    #endregion
+
+    #region 运行中注入逻辑状态
+
+    /// <summary>初始化单个实体：可选恢复存档 + 就绪通知。供运行时动态生成（波次刷怪）调用。</summary>
+    public void InitializeEntity(Entity entity, bool restoreFromSave)
+    {
+        if (entity == null) return;
+
+        // 1. 可选：从存档/默认配置恢复数据
+        if (restoreFromSave)
+        {
+            var registry = LoadRegistry();
+            if (registry?.entries != null)
+            {
+                foreach (var entry in registry.entries)
+                {
+                    var script = FindScriptOnEntity(entity, entry.scriptName);
+                    if (script == null) continue;
+                    var stateEntry = FindStateEntry(entry, entity);
+                    if (stateEntry != null)
+                        script.LoadFromEntry(stateEntry);
+                }
+            }
+        }
+
+        // 2. 就绪通知（无论是否恢复存档都要执行）
+        foreach (var s in entity.LogicScripts)
+        {
+            if (s is LogicScriptBase logic)
+            {
+                try { logic.OnAllStateInjected(); }
+                catch (Exception e) { Debug.LogError($"[LogicStateManager] {s.name} 就绪回调异常：{e}"); }
+            }
+        }
+    }
+
+    /// <summary>从状态容器里找某实体的子条目（按 UUID 匹配）。</summary>
+    private ILogicStateEntry FindStateEntry(LogicStateRegistry.LogicStateEntry entry, Entity entity)
+    {
+        string json = ReadStateFile(entry.savePath);
+        if (string.IsNullOrEmpty(json)) return null;
+
+        var containerType = FindContainerType(entry.containerType);
+        if (containerType == null) return null;
+
+        object containerConfig;
+        try { containerConfig = JsonUtility.FromJson(json, containerType); }
+        catch { return null; }
+        if (containerConfig == null) return null;
+
+        var entriesField = containerType.GetField("entries");
+        var entriesArray = entriesField?.GetValue(containerConfig) as Array;
+        if (entriesArray == null) return null;
+
+        foreach (var child in entriesArray)
+        {
+            if (child is ILogicStateEntry stateEntry && stateEntry.GetUUID() == entity.UUID)
+                return stateEntry;
+        }
         return null;
     }
 

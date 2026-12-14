@@ -23,13 +23,14 @@ public class PlayerStateMachineScript : EntityStateMachineBase
         // 注册燃烧：每次触发扣 5 点血
         RegisterBuffTickHandler("Burning", () =>
         {
-            _hp -= 5f;
-            Debug.Log($"[玩家] 受到燃烧伤害，HP -5，剩余 HP: {_hp}");
-            if (_hp <= 0)
-            {
-                Debug.Log("[玩家] 死亡了！");
-                TryChangeLifecycle(EntityLifecycleState.Dead);
-            }
+            //_hp -= 5f;
+            //Debug.Log($"[玩家] 受到燃烧伤害，HP -5，剩余 HP: {_hp}");
+            //if (_hp <= 0)
+            //{
+            //    Debug.Log("[玩家] 死亡了！");
+            //    //不再更改状态，测试逻辑简化
+            //    //TryChangeLifecycle(EntityLifecycleState.Dead);
+            //}
         });
 
         // 注册中毒：每次触发扣 2 点血
@@ -89,7 +90,8 @@ public class PlayerStateMachineScript : EntityStateMachineBase
     string uuid, string tag,
     string lifecycle, string action,
     string prePauseLifecycle, string prePauseAction,
-    List<string> buffs)
+    List<string> buffs,
+    SerializableVector3 position)
     {
         return new PlayerStateContainer.PlayerStateEntry
         {
@@ -99,15 +101,17 @@ public class PlayerStateMachineScript : EntityStateMachineBase
             Action = action,
             PrePausedLifecycle = prePauseLifecycle,
             PrePausedAction = prePauseAction,
-            Buffs = buffs
+            Buffs = buffs,
+            Position = position   // 新增
         };
     }
+
 
 
     private void LoadPlayerState(ILogicStateEntry entry)
     {
         var data = (PlayerStateContainer.PlayerStateEntry)entry;
-        RestoreCoreState(data.Lifecycle, data.Action, data.PrePausedLifecycle, data.PrePausedAction, data.Buffs);
+        RestoreCoreState(data.Lifecycle, data.Action, data.PrePausedLifecycle, data.PrePausedAction, data.Buffs, data.Position);
     }
 
 }

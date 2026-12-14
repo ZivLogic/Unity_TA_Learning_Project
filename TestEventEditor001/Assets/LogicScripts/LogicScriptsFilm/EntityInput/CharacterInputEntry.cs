@@ -15,7 +15,7 @@ public class CharacterInputEntry : EntityInputEntry, INeedEventEntry, IEntitySta
     }
 
     [Header("移动")]
-    public float MoveSpeed = 3f;
+    public float MoveSpeed = 5f;
     public float RotateSpeed = 15f;
 
     private Vector3 _finalMoveDir = Vector3.zero;
@@ -101,10 +101,13 @@ public class CharacterInputEntry : EntityInputEntry, INeedEventEntry, IEntitySta
 
     private void HandleTestClass(EntityInputEvent e)
     {
-        _stateMachine.TryChangeLifecycle(EntityLifecycleState.Alive);
-        _stateMachine.TryChangeAction(EntityActionState.Idle);
         if (e.KeyState != InputKeyState.Down) return;
 
+        _stateMachine.TryChangeLifecycle(EntityLifecycleState.Alive);
+        _stateMachine.TryChangeAction(EntityActionState.Idle);
+        Entity.GetScript<HealthScript>()?.ResetHealth();
+        Debug.Log($"{Entity.UUID}快捷复活成功！");
+        
         var snapshot = new Event_Class_Test_001 { TestName = "TestEventClass" };
 
         string snapshotJson = JsonUtility.ToJson(snapshot);

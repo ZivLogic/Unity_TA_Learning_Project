@@ -1,0 +1,5 @@
+{
+  "WaveInterval": 10.0,
+  "EnemiesPerWave": 3,
+  "EnemyBlueprintId": "test_AI"
+}

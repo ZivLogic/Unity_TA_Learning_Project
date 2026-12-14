@@ -17,7 +17,12 @@ public abstract class LogicScriptBase : MonoBehaviour, IEntityAware
     public abstract ILogicStateEntry SaveToEntry();
 
 
-    // 【新增】所有数据注入完成后调用，默认空实现
+    // 所有数据注入完成后调用，默认空实现
     // 需要的脚本重写它（如相机脚本在此时初始化）
     public virtual void OnAllStateInjected() { }
+
+    // 【新增】池化钩子：入池清理 / 出池恢复（子类按需重写）
+    public virtual void OnPooled() { }
+    public virtual void OnUnpooled() { }
+
 }

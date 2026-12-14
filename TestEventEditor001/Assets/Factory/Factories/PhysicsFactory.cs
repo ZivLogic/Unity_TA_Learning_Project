@@ -37,7 +37,7 @@ public class PhysicsFactory : IFactoryStep
 
         //添加刚体/碰撞体
         AddRigidbody(entity.Root, physicsConfig);
-        AddColliders(entity.Root, physicsConfig);
+        AddColliders(entity.Root, entity, physicsConfig);   // 多传 entity
     }
 
     #region 刚体
@@ -72,7 +72,7 @@ public class PhysicsFactory : IFactoryStep
     /// <summary>
     /// 添加碰撞体
     /// </summary>
-    private void AddColliders(GameObject logicObj, PhysicsConfigs.PhysicsData physicsConfig)
+    private void AddColliders(GameObject obj, Entity entity, PhysicsConfigs.PhysicsData physicsConfig)
     {
         if (physicsConfig.colliders == null || physicsConfig.colliders.Length == 0)
         {
@@ -82,38 +82,36 @@ public class PhysicsFactory : IFactoryStep
 
         foreach (var colliderConfig in physicsConfig.colliders)
         {
-            AddCollider(logicObj, colliderConfig);
+            AddCollider(obj, entity, colliderConfig);
         }
     }
+
 
     /// <summary>
     /// 根据配置添加单个碰撞体
     /// </summary>
-    private void AddCollider(GameObject obj, PhysicsConfigs.ColliderData config)
+    private void AddCollider(GameObject obj, Entity entity, PhysicsConfigs.ColliderData config)
     {
         switch (config.type.ToLower())
         {
             case "capsule":
                 AddCapsuleCollider(obj, config);
                 break;
-
             case "sphere":
                 AddSphereCollider(obj, config);
                 break;
-
             case "box":
                 AddBoxCollider(obj, config);
                 break;
-
             case "mesh":
-                AddMeshCollider(obj, config);
+                AddMeshCollider(obj, entity, config);
                 break;
-
             default:
                 Debug.LogWarning($"[PhysicsFactory] 未知碰撞体类型: {config.type}");
                 break;
         }
     }
+
 
     /// <summary>
     /// 添加胶囊碰撞体
@@ -175,12 +173,13 @@ public class PhysicsFactory : IFactoryStep
     /// <summary>
     /// 添加网格碰撞体
     /// </summary>
-    private void AddMeshCollider(GameObject obj, PhysicsConfigs.ColliderData config)
+    private void AddMeshCollider(GameObject obj, Entity entity, PhysicsConfigs.ColliderData config)
     {
         var collider = obj.AddComponent<MeshCollider>();
 
-        // 尝试从视觉体获取网格
-        var meshFilter = obj.GetComponentInParent<Entity>()?.ViewObject?.GetComponentInChildren<MeshFilter>();
+        // 修复：Entity 不是 Component，不能用 GetComponentInParent<Entity>
+        // 直接通过 entity.ViewObject 拿模型上的 MeshFilter
+        var meshFilter = entity.ViewObject?.GetComponentInChildren<MeshFilter>();
         if (meshFilter != null && meshFilter.sharedMesh != null)
         {
             collider.sharedMesh = meshFilter.sharedMesh;

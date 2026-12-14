@@ -61,6 +61,9 @@ public class GameManager : MonoBehaviour
         CreateSystem<EntityManager>();
         CreateSystem<InputMediator>();
 
+        CreateSystem<WaveManager>();
+
+
         yield return null;
 
         Debug.Log("================= 启动阶段 4：游戏初始化 ================");

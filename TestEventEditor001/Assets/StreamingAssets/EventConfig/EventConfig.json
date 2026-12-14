@@ -356,9 +356,70 @@
         "Binding": "Assets/Scripts/Generated/Bindings/Binding_E_TEST_004.cs"
       },
       "IsOldEvent": false
+    },
+    "AI_Attack_Player_001": {
+      "EventName": "AI_Attack_Player_001",
+      "EventClassFullName": "E_AI_Attack_Player_001",
+      "QueueType": 0,
+      "GlobalEnable": true,
+      "EventPublish": "EnemyAIScript.OnEnemyAttackPublish",
+      "EventListen": [
+        "TestEntry.OnEnemyAttackListen"
+      ],
+      "ListenMethodDict": {
+        "TestEntry.OnEnemyAttackListen": "OnEnemyAttackListen"
+      },
+      "PublishSysId": [
+        "AI_Attack_Player"
+      ],
+      "ListenSysId": [
+        "AI_Attack_Player"
+      ],
+      "PublishMethodToSystemID": {
+        "EnemyAIScript.OnEnemyAttackPublish": "AI_Attack_Player"
+      },
+      "ListenMethodToSystemID": {
+        "TestEntry.OnEnemyAttackListen": "AI_Attack_Player"
+      },
+      "PublishClassList": [
+        "EnemyAIScript"
+      ],
+      "ListenClassList": [
+        "TestEntry"
+      ],
+      "PublishClassName": {
+        "EnemyAIScript.OnEnemyAttackPublish": "EnemyAIScript"
+      },
+      "ListenClassName": {
+        "TestEntry.OnEnemyAttackListen": "TestEntry"
+      },
+      "PublishKey": {
+        "EnemyAIScript.OnEnemyAttackPublish": [
+          "UUIDS",
+          "damage"
+        ]
+      },
+      "ListenKey": {
+        "TestEntry.OnEnemyAttackListen": [
+          "damage"
+        ]
+      },
+      "KeyConnection": {
+        "EnemyAIScript.OnEnemyAttackPublish_TestEntry.OnEnemyAttackListen": {
+          "damage": "damage"
+        }
+      },
+      "CodePath": {
+        "EventClass": "Assets/Scripts/Generated/Events/E_AI_Attack_Player_001.cs",
+        "Binding": "Assets/Scripts/Generated/Bindings/Binding_E_AI_Attack_Player_001.cs"
+      },
+      "IsOldEvent": false
     }
   },
   "MethodInstances": {
+    "EnemyAIScript": [
+      "OnEnemyAttackPublish"
+    ],
     "CharacterInputEntry": [
       "InputMoveToEvent",
       "Test_Class_Event",
@@ -376,6 +437,7 @@
       "Test_Class_Event_002",
       "Test_Class_Event_003",
       "Buff_Test_001",
+      "OnEnemyAttackListen",
       "TestEventListen_004"
     ],
     "EVent_TEst": [
@@ -391,7 +453,8 @@
       "Test_Class_Event_002",
       "Buff_Test_001",
       "Test_Class_Event_003",
-      "TestEventListen_004"
+      "TestEventListen_004",
+      "OnEnemyAttackListen"
     ],
     "TestListen": [
       "TestEventListen",
@@ -410,7 +473,8 @@
     "CharacterInputEntry.Test_Class_Event": "EVENTCLASS_001",
     "CharacterInputEntry.Test_Class_Event_002": "EVENTTESTCLASS_002",
     "CharacterInputEntry.OnShootPublish": "BUFF_TEST_001",
-    "CharacterInputEntry.TestEventPublish_004": "TEST_004"
+    "CharacterInputEntry.TestEventPublish_004": "TEST_004",
+    "EnemyAIScript.OnEnemyAttackPublish": "AI_Attack_Player_001"
   },
   "ListenMethodToEvent": {
     "TestEntry.TestEventListen": "TEST_001",
@@ -418,6 +482,7 @@
     "TestEntry.Test_Class_Event": "EVENTCLASS_001",
     "TestEntry.Test_Class_Event_002": "EVENTTESTCLASS_002",
     "TestEntry.Buff_Test_001": "BUFF_TEST_001",
-    "TestEntry.TestEventListen_004": "TEST_004"
+    "TestEntry.TestEventListen_004": "TEST_004",
+    "TestEntry.OnEnemyAttackListen": "AI_Attack_Player_001"
   }
 }

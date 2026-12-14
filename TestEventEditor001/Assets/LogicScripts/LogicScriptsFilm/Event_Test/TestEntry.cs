@@ -81,7 +81,24 @@ public partial class TestEntry : EventEntryBase, IEntityStateMachineProvider
                 _stateMachine.AddBuff( Buff );
             }
         }
+        Debug.Log($"收到状态快照 => {Entity.UUID}收到{snapshot.UUID}的状态快照，{snapshot.UUID}的位置：{snapshot.Position}");
+
+        // 受击扣血：伤害值先写死 20，后续从攻击力配置/快照读
+        Entity.GetScript<HealthScript>()?.TakeDamage(20f);
+        Debug.Log($"{Entity.UUID}受到{snapshot.UUID}造成的20点伤害！");
+        //Entity.GetScript<HealthScript>()?.ResetHealth();
+        //Debug.Log($"{Entity.UUID}快捷复活成功！");
     }
+
+
+    #region 测试AI攻击玩家
+    [EventListenAttr]
+    public void OnEnemyAttackListen(float damage)
+    {
+        Entity.GetScript<HealthScript>()?.TakeDamage(damage);
+    }
+    #endregion
+
 
     public void TEST_001()
     {

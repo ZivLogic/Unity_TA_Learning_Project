@@ -17,6 +17,9 @@ public class AIStateContainer
         public string PrePausedAction;
         public List<string> Buffs;
 
+        public SerializableVector3 Position;   // 实体位置（存档用）
+
+
         public string GetUUID() => uuid;
         public string GetTag() => tag;
     }

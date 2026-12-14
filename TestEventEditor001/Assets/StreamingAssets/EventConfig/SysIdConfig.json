@@ -63,6 +63,16 @@
       "ListenEvent": {
         "E_TEST_004": true
       }
+    },
+    "AI_Attack_Player": {
+      "SysId": "AI_Attack_Player",
+      "Remark": "",
+      "PublishEvent": {
+        "E_AI_Attack_Player_001": true
+      },
+      "ListenEvent": {
+        "E_AI_Attack_Player_001": true
+      }
     }
   },
   "ItemsNoEnable": {},
@@ -84,6 +94,9 @@
     ],
     "TEST4": [
       "CharacterInputEntry.TestEventPublish_004"
+    ],
+    "AI_Attack_Player": [
+      "EnemyAIScript.OnEnemyAttackPublish"
     ]
   },
   "SysIDToListenMethod": {
@@ -104,6 +117,9 @@
     ],
     "TEST4": [
       "TestEntry.TestEventListen_004"
+    ],
+    "AI_Attack_Player": [
+      "TestEntry.OnEnemyAttackListen"
     ]
   }
 }

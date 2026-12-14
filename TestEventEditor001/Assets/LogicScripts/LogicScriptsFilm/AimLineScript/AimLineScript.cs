@@ -31,16 +31,14 @@ public class AimLineScript : LogicScriptBase
         _lineRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         _lineRenderer.receiveShadows = false;
 
-        // 找自己身上的挂载点
-        foreach (var s in Entity.LogicScripts)
+        // 找自己身上的挂载点（类型安全 + 缺失警告）
+        var attachment = Entity.GetScript<CharacterAttachmentScript>();
+        if (attachment != null)
         {
-            if (s is CharacterAttachmentScript attachment)
-            {
-                _muzzlePoint = attachment.MuzzlePoint;
-                Debug.Log("辅助线挂载成功");
-                break;
-            }
+            _muzzlePoint = attachment.MuzzlePoint;
+            Debug.Log("辅助线挂载成功");
         }
+
     }
 
     private void LateUpdate()

@@ -615,6 +615,7 @@ MonoBehaviour:
   remoteBaseUrl: http://127.0.0.1:8000/Main_Config/
   eventConfigBaseUrl: http://127.0.0.1:8000/Event_Config/
   inputConfigBaseUrl: http://127.0.0.1:8000/Input_Config/
+  logicStateBaseUrl: http://127.0.0.1:8000/LogicState_Default/
   enableRemoteCheck: 1
 --- !u!4 &630142281
 Transform:
