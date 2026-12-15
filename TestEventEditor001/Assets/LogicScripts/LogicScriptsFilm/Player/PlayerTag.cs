@@ -13,17 +13,22 @@ public class PlayerTag : LogicScriptBase
     {
         if (Current != null && Current != this)
         {
-            Debug.LogError($"场景中出现多个主角！已注销：{Entity.UUID}");
-            return;
+            // 旧主角已被移出工厂索引（DestroyEntity 已执行但 OnDestroy 延迟未触发），视为作废，允许接管
+            bool oldInvalid = Current.Entity == null
+                || MasterFactory.Instance.FindByUUID(Current.Entity.UUID) == null;
+            if (!oldInvalid)
+            {
+                Debug.LogError($"场景中出现多个主角！已注销：{Entity.UUID}");
+                return;
+            }
         }
-        Current = this;
 
-        // 把 UUID 发给中转层
+        Current = this;
         if (InputMediator.Instance != null)
             InputMediator.Instance.SetMainCharacter(Entity.UUID);
-
         Debug.Log($"[PlayerTag] 自动绑定主角：{Entity.UUID}");
     }
+
 
     private void OnDestroy()
     {

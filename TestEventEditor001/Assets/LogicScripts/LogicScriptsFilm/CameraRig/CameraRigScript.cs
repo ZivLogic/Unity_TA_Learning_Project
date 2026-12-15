@@ -85,8 +85,7 @@ public class CameraRigScript : LogicScriptBase
             _camRot = _cam.transform.rotation;
         }
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        
     }
 
     private Camera FindCamera()
@@ -122,12 +121,6 @@ public class CameraRigScript : LogicScriptBase
             _currentYaw += mx;
             _currentPitch -= my;
             _currentPitch = Mathf.Clamp(_currentPitch, minPitch, maxPitch);
-
-            if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
         }
 
         // 2. 记录角色位置快照

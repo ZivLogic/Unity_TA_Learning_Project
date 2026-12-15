@@ -235,6 +235,27 @@ public class CreatConfig : MonoBehaviour
             },
             new Dictionary<string, object>
             {
+                { "scriptId", "pause_menu_script" },
+                { "scriptName", "PauseMenuScript" },
+                { "executionOrder", 0 },
+                { "enabled", true }
+            },
+            new Dictionary<string, object>
+            {
+                { "scriptId", "start_panel_script" },
+                { "scriptName", "StartPanelScript" },
+                { "executionOrder", 0 },
+                { "enabled", true }
+            },
+            new Dictionary<string, object>
+            {
+                { "scriptId", "victory_panel_script" },
+                { "scriptName", "VictoryPanelScript" },
+                { "executionOrder", 0 },
+                { "enabled", true }
+            },
+            new Dictionary<string, object>
+            {
                 { "scriptId", "camera_rig" },
                 { "scriptName", "CameraRigScript" },
                 { "executionOrder", 0 },
@@ -349,14 +370,44 @@ public class CreatConfig : MonoBehaviour
                 { "blueprintId", "pawn_info_ui" },
                 { "tag", "UI_Test" },
                 { "defaultHeight", 0.0f },
-                { "logicScriptIds", new List<object> { "follow_target" } },
+                { "logicScriptIds", new List<object> { "pause_menu_script" } },
                 { "audioIds",  new List<object> { "pawn_move" } },
                 { "poolId", "" },
-                { "prefabPath", "TestImage/TEST_UI_003" },  // ÄãµÄÍ¼Æ¬
+                { "prefabPath", "TestImage/PauseMenuPanel" },  // ÄãµÄÍ¼Æ¬
                 { "canvasName", "Canvas_Main" },
                 { "sortingOrder", 100 },
                 { "uiLayer", "normal" },
-                { "raycastTarget", false },
+                { "raycastTarget", true },
+                { "alwaysOnTop", false }
+            },
+            new Dictionary<string, object>
+            {
+                { "blueprintId", "start_panel" },
+                { "tag", "UI_Test" },
+                { "defaultHeight", 0.0f },
+                { "logicScriptIds", new List<object> { "start_panel_script" } },
+                { "audioIds",  new List<object> { "pawn_move" } },
+                { "poolId", "" },
+                { "prefabPath", "TestImage/StartPanel" },
+                { "canvasName", "Canvas_Main" },
+                { "sortingOrder", 100 },
+                { "uiLayer", "normal" },
+                { "raycastTarget", true },
+                { "alwaysOnTop", false }
+            },
+            new Dictionary<string, object>
+            {
+                { "blueprintId", "victory_panel" },
+                { "tag", "UI_Test" },
+                { "defaultHeight", 0.0f },
+                { "logicScriptIds", new List<object> { "victory_panel_script" } },
+                { "audioIds",  new List<object> { "pawn_move" } },
+                { "poolId", "" },
+                { "prefabPath", "TestImage/VictoryPanel" },
+                { "canvasName", "Canvas_Main" },
+                { "sortingOrder", 100 },
+                { "uiLayer", "normal" },
+                { "raycastTarget", true },
                 { "alwaysOnTop", false }
             }
         });
@@ -546,8 +597,8 @@ public class CreatConfig : MonoBehaviour
              new Dictionary<string, object>
             {
                 {"blueprintId", "test_AI" },
-                {"count", 1 },
-                {"spawnCount", 1 },
+                {"count", 0 },
+                {"spawnCount", 0 },
                 {"prewarm", true},
                 {"basePosition", new Dictionary<string, object> { { "x", 520 }, { "y", 2 }, { "z", 520 } } },
                 {"spacing", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
@@ -566,6 +617,26 @@ public class CreatConfig : MonoBehaviour
             new Dictionary<string, object>
             {
                 {"blueprintId", "pawn_info_ui" },
+                {"count", 1 },
+                {"spawnCount", 1 },
+                {"prewarm", false},
+                {"basePosition", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
+                {"spacing", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
+                {"tagOverride", ""}
+            },
+            new Dictionary<string, object>
+            {
+                {"blueprintId", "start_panel" },
+                {"count", 1 },
+                {"spawnCount", 1 },
+                {"prewarm", false},
+                {"basePosition", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
+                {"spacing", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
+                {"tagOverride", ""}
+            },
+             new Dictionary<string, object>
+            {
+                {"blueprintId", "victory_panel" },
                 {"count", 1 },
                 {"spawnCount", 1 },
                 {"prewarm", false},

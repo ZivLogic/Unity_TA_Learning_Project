@@ -88,7 +88,7 @@ public class CharacterInputEntry : EntityInputEntry, INeedEventEntry, IEntitySta
 
         // 5. 角色平滑转身
         Quaternion targetRot = Quaternion.LookRotation(_finalMoveDir);
-        Entity.Root.transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, RotateSpeed * Time.deltaTime);
+        Entity.Root.transform.rotation = Quaternion.Slerp(Entity.Root.transform.rotation, targetRot, RotateSpeed * Time.deltaTime);
     }
 
 

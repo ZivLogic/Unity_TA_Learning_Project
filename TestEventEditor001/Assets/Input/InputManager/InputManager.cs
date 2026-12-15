@@ -418,11 +418,24 @@ public class InputManager : MonoBehaviour
         if (cfg.MouseButtonIndex >= 0)
             return _snapshot.GetMouseState(cfg.MouseButtonIndex);
 
+        // 主键优先
         var key = InputHelper.GetPrimaryKey(cfg);
         var code = InputHelper.StringToKeyCode(key);
-        if (code == KeyCode.None) return InputKeyState.None;
-        return _snapshot.GetKeyState(code);
+        if (code != KeyCode.None)
+        {
+            var s = _snapshot.GetKeyState(code);
+            if (s != InputKeyState.None) return s;
+        }
+
+        // 主键无状态时，回落备用键（AltKey1）
+        var alt = InputHelper.GetPrimaryAltKey(cfg);
+        var altCode = InputHelper.StringToKeyCode(alt);
+        if (altCode != KeyCode.None)
+            return _snapshot.GetKeyState(altCode);
+
+        return InputKeyState.None;
     }
+
 
     // ========== 单键穿透 ==========
     private bool IsThirdKeyNewlyDown(InputKeyConfig cfg)

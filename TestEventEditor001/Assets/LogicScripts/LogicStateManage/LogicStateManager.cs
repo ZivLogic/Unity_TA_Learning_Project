@@ -378,6 +378,14 @@ public class LogicStateManager : MonoBehaviour
         return null;
     }
 
+    /// <summary>初始化所有实体，可选恢复存档（重新开始传 false，不读档）</summary>
+    public void InitializeAllEntities(bool restoreFromSave)
+    {
+        foreach (var entity in MasterFactory.Instance.GetAllEntities())
+            InitializeEntity(entity, restoreFromSave);
+    }
+
+
 
     #endregion
 
@@ -387,6 +395,10 @@ public class LogicStateManager : MonoBehaviour
     public void InitializeEntity(Entity entity, bool restoreFromSave)
     {
         if (entity == null) return;
+
+        // 加载配置（规则表、Buff 配置，幂等，与存档无关）
+        foreach (var s in entity.LogicScripts)
+            if (s is EntityStateMachineBase sm) sm.LoadConfigs();
 
         // 1. 可选：从存档/默认配置恢复数据
         if (restoreFromSave)

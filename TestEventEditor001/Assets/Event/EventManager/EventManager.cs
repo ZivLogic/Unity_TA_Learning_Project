@@ -15,24 +15,16 @@ namespace EventSystemV2
 
         private void Awake()
         {
-            if (Instance == null)                            //如果不存在该实例，则创建
-            {
-                Instance = this;
-                DontDestroyOnLoad(gameObject);               //确保切换场景时不会销毁
-            }
-            else Destroy(gameObject);                        //如果实例已存在，后续增加的实例直接删除
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
 
-            //先清空缓存
             EventGlobalCache.ClearAllMemorCache();
-
-            //初始化全局缓存
             EventGlobalCache.ReloadAllFromDisk();
-
-            //初始化系统层配置
             EventSystemManager.SysManageInit();
         }
 
-        
+
 
         //主循环
         private void Start()

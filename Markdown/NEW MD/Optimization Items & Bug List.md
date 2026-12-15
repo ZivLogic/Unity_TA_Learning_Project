@@ -14,6 +14,47 @@
 
 ------
 
+## 日志更新
+
+## 已确认修复（请在原文档勾选"已修"）
+
+| 编号         | 内容                                                         |
+| :----------- | :----------------------------------------------------------- |
+| ISSUE-P0-001 | 事件配置打包读取失效 ✅                                       |
+| ISSUE-P0-002 | Area 范围模型 ID 命名不一致 ✅                                |
+| ISSUE-P1-001 | ForbidAll 下移动未拦 ✅（移动回归事件后自动解决）             |
+| ISSUE-P1-002 | 脚本挂载隐性依赖 ⚠️（部分缓解，GetScript<T> 惰性引用，但未根治） |
+| ISSUE-P1-003 | PhysicsFactory 网格碰撞体 GetComponentInParent<Entity> ✅     |
+| ISSUE-P1-004 | CanPublish 缓存永不命中 ✅                                    |
+| ISSUE-P2-001 | ConfigAttribute jsonPath 大小写 ✅                            |
+| ISSUE-N-001  | 状态机 Idle 锁死 ✅                                           |
+| ISSUE-N-002  | 输入幽灵状态根因 ✅                                           |
+| ISSUE-N-201  | PoolFactory 创建即入池 ✅                                     |
+
+## 新增待办（请追加到 BUG 清单）
+
+### 新增-P1：启动实体无存档时规则表不加载
+
+- 现象：`LoadMetaConfigs/LoadBuffMetaConfigs` 只在 `LoadFromEntry` 里，无存档时 `LoadContainer` 提前 return，规则表/Buff 配置为空
+- 已做缓解：`LoadConfigs` 幂等 + `InitializeEntity` 调用（波次敌人已解决）
+- 遗留：启动生成的实体走 `LoadAllStates` 仍无此保护，归入"初始化流程重构"
+
+### 新增-P1：初始化流程重构（合并多条）
+
+- OnAllStateInjected 时序依赖、脚本依赖声明（WaitForScripts）、接口注入时机、Buff 配置加载时机
+
+### 新增-P2：逻辑状态保存序列化统一
+
+- 保存用 ConvertToDict+ConfigBuilder，加载用 JsonUtility，两套不一致，每加字段类型要补分支，建议统一 JsonUtility
+
+### 新增-P2：事件系统 EventItem 字段冗余 + 两套 GlobalMethodParams
+
+- 留到 UIToolkit 重构一起做
+
+### 新增-P2：输入系统 AltKey 死代码 + IsActionHeld/IsKeyHeldByString 残留
+
+
+
 ## 一、P0 阻塞级（发布前必须解决）
 
 ### ISSUE-P0-001 事件配置打包后读取失效

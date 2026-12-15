@@ -37,10 +37,7 @@ public class EntityFactory : IFactoryStep
         //1.加载模型到视觉体
         LoadModel(entity, blueprint);
 
-        //2.设置默认位置
-        SetDefaultPosition(entity, blueprint);
-
-        //3.添加实体标识组件
+        //2.添加实体标识组件
         AddEntityComponent(entity);
     }
 
@@ -68,11 +65,6 @@ public class EntityFactory : IFactoryStep
         Debug.Log($"[EntityFactory] 模型加载成功：{blueprint.modelPath}");
     }
 
-    private void SetDefaultPosition(Entity entity, EntityBlueprintsConfig.EntityBlueprint blueprint)
-    {
-        entity.Root.transform.position = new Vector3(0, blueprint.defaultHeight, 0);
-        Debug.Log($"[EntityFactory] 默认位置：（0, {blueprint.defaultHeight}, 0）");
-    }
     #endregion
 
     #region UI实体处理

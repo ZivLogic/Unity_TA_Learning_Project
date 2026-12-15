@@ -141,15 +141,13 @@ public class ProductionLauncher :  MonoBehaviour
     //重置并重新生产
     public void ResetAndRelaunch()
     {
-        Debug.Log("[ProductionLauncher] 重置并重新生产...");
-
-        //1.销毁所有实体
+        if (UIManager.Instance != null)
+            UIManager.Instance.ResetAll();   // 重置面板索引 + 打开计数
         MasterFactory.Instance.DestroyAllEntities();
-
-        //2.清空对象池
         MasterFactory.Instance.PoolFactory.ClearAllPools();
-
-        //3.重新生产
         Launch();
+        LogicStateManager.Instance.InitializeAllEntities(false);
     }
+
+
 }

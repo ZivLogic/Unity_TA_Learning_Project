@@ -157,7 +157,7 @@ public class MasterFactory : MonoBehaviour
         audioObj.transform.SetParent(logicObj.transform);
         entity.AudioObject = audioObj;
 
-        root.transform.position = new Vector3(0, blueprint.defaultHeight, 0);
+        // 出生点不在这里定义，由生成侧（ProductionLauncher / WaveManager / MapFactory）摆位
 
         return entity;
     }
@@ -302,6 +302,13 @@ public class MasterFactory : MonoBehaviour
         // 3. GameObject 销毁
         if (entity.Root != null)
             Destroy(entity.Root);
+
+        // UI 实例挂在 canvas 下（不在 Root 下），需单独销毁，否则残留
+        if (entity.EntityType == EntityType.UI && entity.ViewObject != null && entity.ViewObject != entity.Root)
+        {
+            Destroy(entity.ViewObject);
+        }
+
 
         TotalEntityCount--;
 

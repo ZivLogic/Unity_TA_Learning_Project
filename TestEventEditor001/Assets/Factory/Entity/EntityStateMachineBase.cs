@@ -25,7 +25,6 @@ public abstract class EntityStateMachineBase : LogicScriptBase
 
     public override void OnAllStateInjected()
     {
-
         // 自动注入接口
         if (Entity?.LogicScripts != null)
         {
@@ -36,9 +35,14 @@ public abstract class EntityStateMachineBase : LogicScriptBase
             }
         }
 
+        // 确保规则表/Buff 配置一定加载（幂等）。
+        // 不依赖 LoadFromEntry：无存档的新实体也要有拦截规则和 Buff 元数据。
+        LoadConfigs();
+
         _isStateReady = true;
         Debug.Log($"[状态机] {Entity.UUID} 状态就绪，开始计算 Buff");
     }
+
 
     protected abstract void LoadMetaConfigs();
 
@@ -469,17 +473,24 @@ public abstract class EntityStateMachineBase : LogicScriptBase
         _stateLoaders[entryType] = loader;
     }
 
+    private bool _configsLoaded;
+
+    /// <summary>加载配置（规则表 + Buff 配置），幂等，实体初始化时调用一次。</summary>
+    public void LoadConfigs()
+    {
+        if (_configsLoaded) return;
+        _configsLoaded = true;
+        LoadMetaConfigs();
+        LoadBuffMetaConfigs();
+    }
+
+
 
     public override void LoadFromEntry(ILogicStateEntry entry)
     {
-        // 1. 【时序修复】强制子类注册，防子类没来得及注册
-        _stateLoaders.Clear(); // 防止重复添加
+        _stateLoaders.Clear();
         RegisterAllLoaders();
-
-        // 2. 加载配置
-        LoadMetaConfigs();
-        LoadBuffMetaConfigs();
-
+        LoadConfigs();   // 替代原来的 LoadMetaConfigs() + LoadBuffMetaConfigs()
         if (entry == null) return;
 
         // 3. 查表分发
