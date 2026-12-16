@@ -20,26 +20,23 @@ public class PawnAttackRange : LogicScriptBase
             return;
         }
 
-        //脚本内部自己拆数据
-        attackRange = data.attackRange;
-        attackRange2 = data.attackRange2;
+        attackRange = data.attackRange.ToVector2Int();
+        attackRange2 = data.attackRange2.ToVector2Int();
         level = data.level;
         experience = data.experience;
-
-        Debug.Log($"[PawnAttackRange]加载数据：UUID = {Entity.UUID}, 攻击范围 = {attackRange}, 等级 = {level}");
     }
 
-    //保存数据到子容器
     public override ILogicStateEntry SaveToEntry()
     {
         return new PawnAttackRangeStateContainer.PawnAttackRangeEntry
         {
             uuid = Entity.UUID,
             tag = Entity.Tag,
-            attackRange = attackRange,
-            attackRange2 = attackRange2,
+            attackRange = SerializableVector2Int.FromVector2Int(attackRange),
+            attackRange2 = SerializableVector2Int.FromVector2Int(attackRange2),
             level = level,
             experience = experience
         };
     }
+
 }

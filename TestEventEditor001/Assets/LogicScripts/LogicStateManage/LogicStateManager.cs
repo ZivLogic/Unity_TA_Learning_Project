@@ -149,7 +149,6 @@ public class LogicStateManager : MonoBehaviour
     //保存单个父容器
     private void SaveContainer(LogicStateRegistry.LogicStateEntry entry, string targetDir)
     {
-        // 1. 获取脚本类型
         var scriptType = FindScriptType(entry.scriptName);
         if (scriptType == null)
         {
@@ -157,94 +156,50 @@ public class LogicStateManager : MonoBehaviour
             return;
         }
 
-        // 2. 收集数据（不存档的临时实体跳过）
-        var entries = new List<object>();
+        var entries = new List<ILogicStateEntry>();
         foreach (var script in FindAllScripts(scriptType))
         {
             if (script is not LogicScriptBase logicBase) continue;
-            if (logicBase.Entity != null && !logicBase.Entity.SaveState) continue;  // 跳过临时实体
-
+            if (logicBase.Entity != null && !logicBase.Entity.SaveState) continue;
             var data = logicBase.SaveToEntry();
             if (data != null) entries.Add(data);
         }
 
-        // 3. 总是写文件（entries 为空也会清空旧配置，避免残留）
         WriteContainerToJson(entry, entries, targetDir);
         Debug.Log($"[LogicStateManager] 保存{entry.scriptName}: {entries.Count}条数据");
     }
 
 
 
-    //对象转字典（通用方法）
-    private Dictionary<string, object> ConvertToDict(object obj)
+    private void WriteContainerToJson(LogicStateRegistry.LogicStateEntry entry, List<ILogicStateEntry> entries, string targetDir)
     {
-        var dict = new Dictionary<string, object>();
-        var type = obj.GetType();
-
-        foreach (var field in type.GetFields())
+        var containerType = FindContainerType(entry.containerType);
+        if (containerType == null)
         {
-            var value = field.GetValue(obj);
-            if (value == null)continue;
-
-            //处理 Vector2Int / Vector3 等
-            if (value is Vector2Int v2i)
-            {
-                dict[field.Name] = new Dictionary<string, object>
-                {
-                    {"x", v2i.x},
-                    {"y", v2i.y}
-                };
-            }
-            else if (value is Vector3 v3i)
-            {
-                dict[field.Name] = new Dictionary<string, object>
-                {
-                    {"x", v3i.x},
-                    {"y", v3i.y},
-                    {"z", v3i.z}
-                };
-            }
-            else if (value is Vector2 v2)
-            {
-                dict[field.Name] = new Dictionary<string, object>
-                {
-                    {"x", v2.x},
-                    {"y", v2.y}
-                };
-            }
-            else if (value is SerializableVector3 sv3)   // ← 新增
-            {
-                dict[field.Name] = new Dictionary<string, object>
-                {
-                    {"x", sv3.x},
-                    {"y", sv3.y},
-                    {"z", sv3.z}
-                };
-            }
-
-            else
-            {
-                dict[field.Name] = value;
-            }
+            Debug.LogError($"[LogicStateManager] 容器类型不存在：{entry.containerType}");
+            return;
         }
 
-        return dict;
-    }
+        // 1. 构造容器对象（如 PlayerStateContainer）
+        var container = Activator.CreateInstance(containerType);
 
-    private void WriteContainerToJson(LogicStateRegistry.LogicStateEntry entry, List<object> entries, string targetDir)
-    {
-        var builder = new ConfigBuilder();
-        var entriesJson = new List<object>();
-        foreach (var data in entries)
-            entriesJson.Add(ConvertToDict(data));
+        // 2. 反射设 entries 数组
+        var entriesField = containerType.GetField("entries");
+        var entryType = entriesField.FieldType.GetElementType();   // 如 PlayerStateEntry
+        var array = Array.CreateInstance(entryType, entries.Count);
+        for (int i = 0; i < entries.Count; i++)
+            array.SetValue(entries[i], i);
+        entriesField.SetValue(container, array);
 
-        builder.Add("entries", entriesJson);
+        // 3. JsonUtility 序列化（与加载侧 FromJson 统一）
+        string json = JsonUtility.ToJson(container, true);
 
-        // 写目标目录（存档目录 或 保底默认目录）
+        // 4. 写文件
         if (!Directory.Exists(targetDir)) Directory.CreateDirectory(targetDir);
         string path = Path.Combine(targetDir, entry.savePath);
-        builder.ExportToFileFormat(path);
+        File.WriteAllText(path, json);
     }
+
     #endregion
 
     #region 加载
@@ -504,9 +459,9 @@ public class LogicStateManager : MonoBehaviour
     private void NotifyAllScriptsReady()
     {
         var allScripts = MasterFactory.Instance.GetAllScripts();
+        var sorted = SortScriptsByDependency(allScripts);
 
-        // 1. 脚本级：逐个回调（try-catch 防单个崩掉整体）
-        foreach (var s in allScripts)
+        foreach (var s in sorted)
         {
             try { s.OnAllStateInjected(); }
             catch (Exception e)
@@ -515,10 +470,54 @@ public class LogicStateManager : MonoBehaviour
             }
         }
 
-        // 2. 全局级：只打标记（不碰事件系统，保持纯净）
         IsAllStateInjected = true;
-
         Debug.Log($"[LogicStateManager] 所有脚本数据注入完成，共 {allScripts.Count} 个");
     }
+
+    /// <summary>按 WaitForScripts 依赖拓扑排序（同 Entity 内排序）。</summary>
+    private List<LogicScriptBase> SortScriptsByDependency(List<LogicScriptBase> scripts)
+    {
+        var result = new List<LogicScriptBase>();
+        var visited = new HashSet<LogicScriptBase>();
+        var visiting = new HashSet<LogicScriptBase>();
+
+        void Visit(LogicScriptBase script)
+        {
+            if (visited.Contains(script)) return;
+            if (visiting.Contains(script))
+            {
+                Debug.LogWarning($"[LogicStateManager] 检测到脚本依赖环：{script.GetType().Name}，跳过");
+                return;
+            }
+            visiting.Add(script);
+
+            foreach (var depType in script.WaitForScripts)
+            {
+                var dep = FindDependency(script, scripts, depType);
+                if (dep != null) Visit(dep);
+            }
+
+            visiting.Remove(script);
+            visited.Add(script);
+            result.Add(script);
+        }
+
+        foreach (var script in scripts)
+            Visit(script);
+
+        return result;
+    }
+
+    /// <summary>找同 Entity 内的依赖脚本实例。</summary>
+    private LogicScriptBase FindDependency(LogicScriptBase script, List<LogicScriptBase> scripts, Type depType)
+    {
+        foreach (var s in scripts)
+        {
+            if (s != script && s.Entity == script.Entity && depType.IsAssignableFrom(s.GetType()))
+                return s;
+        }
+        return null;
+    }
+
     #endregion
 }

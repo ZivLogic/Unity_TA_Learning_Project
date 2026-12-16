@@ -54,6 +54,25 @@ public class CreatConfig : MonoBehaviour
                 { "castShadows", true },
                 { "receiveShadows", true },
                 { "renderLayer", "Default" }
+            },
+            new Dictionary<string, object>
+            {
+                { "materialId", "body_white" },
+                { "path", "" },  
+                { "shaderName", "Universal Render Pipeline/Lit" },
+                { "mainColor", new Dictionary<string, object>
+                    {
+                        { "r", 1.0f },
+                        { "g", 1.0f },
+                        { "b", 1.0f },
+                        { "a", 1.0f }
+                    }
+                },
+                { "metallic", 0.0f },
+                { "smoothness", 0.3f },
+                { "castShadows", true },
+                { "receiveShadows", true },
+                { "renderLayer", "Default" }
             }
         });
         string filePath = Path.Combine(Application.streamingAssetsPath, "Config", "material_database.json");
@@ -119,7 +138,7 @@ public class CreatConfig : MonoBehaviour
                                 {
                                     { "x", 0f },
                                     { "y", 1f },
-                                    { "z", -0.6f }
+                                    { "z", 0f }
                                 }
                             },
                             { "radius", 0f },
@@ -313,10 +332,10 @@ public class CreatConfig : MonoBehaviour
             {
                 { "blueprintId", "test_AI" },
                 { "tag", "AI" },
-                { "modelPath", "TestGameObject/Ball_Test_001" },  
+                { "modelPath", "TestGameObject/Body_001" },  
                 { "defaultHeight", 0.5f },
                 { "physicsConfigId", "ball_physics" },
-                { "materialId", "" },
+                { "materialId", "body_white" },
                 { "audioIds", new List<object> { "pawn_move" } },
                 { "logicScriptIds", new List<object> { "pawn_attack_range", "test_entry", "AI_state_machine_script", "enemy_ai_script", "health_script" } },
                 { "poolId", "AI_Pool_Test" }
@@ -325,18 +344,18 @@ public class CreatConfig : MonoBehaviour
             {
                 { "blueprintId", "test_player" },
                 { "tag", "Player" },
-                { "modelPath", "TestGameObject/Ball_Test_001" },  
+                { "modelPath", "TestGameObject/Body_001" },  
                 { "defaultHeight", 0.5f },
                 { "physicsConfigId", "ball_physics" },
-                { "materialId", "" },
+                { "materialId", "body_white" },
                 { "audioIds", new List<object> { "pawn_move" } },
                 { "logicScriptIds", new List<object> { "pawn_attack_range", 
                     "character_input_entry", 
                     "test_entry", 
                     "camera_rig" , 
                     "player_tag",
-                    "character_attachment_script",
                     "aim_line_script",
+                    "character_attachment_script",
                     "player_state_machine_script",
                     "health_script"
                 } },

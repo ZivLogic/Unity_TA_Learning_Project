@@ -16,18 +16,16 @@ public class VictoryPanelScript : UIScriptBase
 
     private void OnRestart()
     {
-        if (ProductionLauncher.Instance != null)
-            ProductionLauncher.Instance.ResetAndRelaunch();
-        if (WaveManager.Instance != null)
-            WaveManager.Instance.ResetGame();
+        GameFlowManager.Instance?.Restart();
     }
+
 
     private void OnQuit()
     {
-#if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-#else
-        Application.Quit();
-#endif
+    #if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+    #else
+            Application.Quit();
+    #endif
     }
 }

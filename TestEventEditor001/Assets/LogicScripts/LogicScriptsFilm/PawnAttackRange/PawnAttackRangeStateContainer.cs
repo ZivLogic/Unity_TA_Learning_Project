@@ -16,8 +16,8 @@ public class PawnAttackRangeStateContainer
         public string tag;
 
         //æﬂÃÂ Ù–‘
-        public Vector2Int attackRange;
-        public Vector2Int attackRange2;
+        public SerializableVector2Int attackRange;
+        public SerializableVector2Int attackRange2;
         public int level;
         public float experience;
 

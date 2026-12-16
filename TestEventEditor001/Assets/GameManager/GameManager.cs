@@ -57,6 +57,7 @@ public class GameManager : MonoBehaviour
         Debug.Log("================= 启动阶段 3：依赖配置的系统 ================");
         CreateSystem<MasterFactory>();
         CreateSystem<LogicStateManager>();
+        CreateSystem<GameFlowManager>();
         CreateSystem<UIManager>();          // ← 新增
         CreateSystem<ProductionLauncher>();
         //CreateSystem<EntityManager>();

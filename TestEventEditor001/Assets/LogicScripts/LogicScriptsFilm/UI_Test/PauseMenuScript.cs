@@ -17,13 +17,11 @@ public class PauseMenuScript : UIScriptBase
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.Escape))
-        {
-            if (IsOpen) Close();
-            else Open();
-        }
+            GameFlowManager.Instance?.TogglePause();
     }
 
-    private void OnResume() => Close();
+    private void OnResume() => GameFlowManager.Instance?.TogglePause();
+
     private void OnQuit()
     {
     #if UNITY_EDITOR

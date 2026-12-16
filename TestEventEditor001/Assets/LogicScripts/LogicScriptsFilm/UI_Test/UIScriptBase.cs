@@ -30,7 +30,7 @@ public abstract class UIScriptBase : LogicScriptBase
     private void OnDestroy()
     {
         if (UIManager.Instance != null)
-            UIManager.Instance.UnregisterPanel(PanelId);
+            UIManager.Instance.UnregisterPanel(PanelId, this);
     }
 
 
@@ -66,10 +66,8 @@ public abstract class UIScriptBase : LogicScriptBase
         if (View != null)
         {
             View.SetActive(true);
-            View.transform.SetAsLastSibling();   // ← 修复2：打开的面板移到最上面
+            View.transform.SetAsLastSibling();
         }
-        if (UIManager.Instance != null)
-            UIManager.Instance.OnPanelOpened();
         UnlockCursor();
     }
 
@@ -78,10 +76,9 @@ public abstract class UIScriptBase : LogicScriptBase
         if (!IsOpen) return;
         IsOpen = false;
         if (View != null) View.SetActive(false);
-        if (UIManager.Instance != null)
-            UIManager.Instance.OnPanelClosed();
         LockCursor();
     }
+
 
 
 

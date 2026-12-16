@@ -1,4 +1,5 @@
 using UnityEngine;
+using System;
 
 public class AimLineScript : LogicScriptBase
 {
@@ -10,6 +11,8 @@ public class AimLineScript : LogicScriptBase
     private LineRenderer _lineRenderer;
 
     private Transform _muzzlePoint;
+
+    public override Type[] WaitForScripts => new[] { typeof(CharacterAttachmentScript) };
 
     public override void OnAllStateInjected()
     {

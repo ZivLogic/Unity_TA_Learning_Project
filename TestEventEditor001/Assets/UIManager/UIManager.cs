@@ -19,7 +19,12 @@ public class UIManager : MonoBehaviour
     }
 
     public void RegisterPanel(string panelId, UIScriptBase panel) => _panels[panelId] = panel;
-    public void UnregisterPanel(string panelId) => _panels.Remove(panelId);
+    public void UnregisterPanel(string panelId, UIScriptBase panel)
+    {
+        if (_panels.TryGetValue(panelId, out var existing) && existing == panel)
+            _panels.Remove(panelId);
+    }
+
 
     public UIScriptBase GetPanel(string panelId)
         => _panels.TryGetValue(panelId, out var p) ? p : null;
@@ -39,26 +44,9 @@ public class UIManager : MonoBehaviour
         foreach (var p in _panels.Values) p.Close();
     }
 
-    private int _openPanelCount;
-
-    public void OnPanelOpened()
-    {
-        _openPanelCount++;
-        if (InputManager.Instance != null)
-            InputManager.Instance.ModeMgr.Switch("ForbidAll");
-    }
-
-    public void OnPanelClosed()
-    {
-        _openPanelCount = Mathf.Max(0, _openPanelCount - 1);
-        if (_openPanelCount == 0 && InputManager.Instance != null)
-            InputManager.Instance.ModeMgr.Switch("NormalOperate");
-    }
-
     public void ResetAll()
     {
         _panels.Clear();
-        _openPanelCount = 0;
     }
 
 }

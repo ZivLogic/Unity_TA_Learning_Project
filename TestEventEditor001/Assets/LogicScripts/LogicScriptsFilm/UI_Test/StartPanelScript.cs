@@ -16,10 +16,7 @@ public class StartPanelScript : UIScriptBase
 
     private void OnStartClicked()
     {
-        if (UIManager.Instance != null)
-            UIManager.Instance.CloseAll();   // 关闭开始面板 + 残留的 ESC 面板
-        if (WaveManager.Instance != null)
-            WaveManager.Instance.StartGame();
+        GameFlowManager.Instance?.StartGame();
     }
 
 

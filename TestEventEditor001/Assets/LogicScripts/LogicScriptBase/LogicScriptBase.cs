@@ -21,8 +21,12 @@ public abstract class LogicScriptBase : MonoBehaviour, IEntityAware
     // 需要的脚本重写它（如相机脚本在此时初始化）
     public virtual void OnAllStateInjected() { }
 
-    // 【新增】池化钩子：入池清理 / 出池恢复（子类按需重写）
+    // 池化钩子：入池清理 / 出池恢复（子类按需重写）
     public virtual void OnPooled() { }
     public virtual void OnUnpooled() { }
+
+    /// <summary>脚本依赖声明：本脚本 OnAllStateInjected 前，这些类型要先完成初始化。</summary>
+    public virtual Type[] WaitForScripts => Array.Empty<Type>();
+
 
 }

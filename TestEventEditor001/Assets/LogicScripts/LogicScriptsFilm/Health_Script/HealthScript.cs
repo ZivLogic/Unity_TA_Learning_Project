@@ -11,6 +11,10 @@ public class HealthScript : LogicScriptBase, IEntityStateMachineProvider
     private EntityStateMachineBase _stateMachine;
     private bool _restored;   // 是否已从存档恢复（防止 OnAllStateInjected 覆盖存档值）
 
+    private Renderer _cachedRenderer;
+    private Material _cachedMaterial;
+    private Coroutine _flashCoroutine;
+
     public void InjectStateMachine(EntityStateMachineBase stateMachine)
     {
         _stateMachine = stateMachine;
@@ -26,20 +30,39 @@ public class HealthScript : LogicScriptBase, IEntityStateMachineProvider
     /// <summary>扣血，返回是否死亡</summary>
     public bool TakeDamage(float amount)
     {
-        if (CurrentHealth <= 0)
-        {
-            Debug.Log($"{Entity.UUID}已死亡，无法再造成伤害");
-            return true;
-        }
+        if (CurrentHealth <= 0) return true;
         CurrentHealth -= amount;
-        if (CurrentHealth <= 0)
-        {
-            CurrentHealth = 0;
-            OnDeath();
-            Debug.Log($"{Entity.UUID}已死亡！");
-            return true;
-        }
+        FlashRed();
+        if (CurrentHealth <= 0) { OnDeath(); return true; }
         return false;
+    }
+
+    private void FlashRed()
+    {
+        if (_flashCoroutine != null) StopCoroutine(_flashCoroutine);
+        _flashCoroutine = StartCoroutine(FlashRedCoroutine());
+    }
+
+    private System.Collections.IEnumerator FlashRedCoroutine()
+    {
+        var mat = GetMaterial();
+        if (mat == null) yield break;
+        mat.color = Color.red;                  // URP 映射 _BaseColor，Built-in 映射 _Color
+        yield return new WaitForSeconds(0.15f);
+        mat.color = Color.white;
+        _flashCoroutine = null;
+    }
+
+    private Material GetMaterial()
+    {
+        if (_cachedMaterial == null)
+        {
+            if (_cachedRenderer == null)
+                _cachedRenderer = Entity?.ViewObject?.GetComponentInChildren<Renderer>();
+            if (_cachedRenderer != null)
+                _cachedMaterial = _cachedRenderer.material;   // 只实例化一次，之后缓存
+        }
+        return _cachedMaterial;
     }
 
     /// <summary>快速重置血量（测试/关卡循环用）</summary>
@@ -81,14 +104,28 @@ public class HealthScript : LogicScriptBase, IEntityStateMachineProvider
 
     public override void OnPooled()
     {
-        _restored = false;   // 重置恢复标记
+        _restored = false;
+        ResetFlash();   // 入池前：停闪红协程 + 恢复白色
     }
 
     public override void OnUnpooled()
     {
-        CurrentHealth = MaxHealth;   // 出池满血
+        CurrentHealth = MaxHealth;
         _restored = false;
+        ResetFlash();   // 出池后：确保是白色
     }
+
+    private void ResetFlash()
+    {
+        if (_flashCoroutine != null)
+        {
+            StopCoroutine(_flashCoroutine);
+            _flashCoroutine = null;
+        }
+        if (_cachedMaterial != null)
+            _cachedMaterial.color = Color.white;
+    }
+
 
 }
 

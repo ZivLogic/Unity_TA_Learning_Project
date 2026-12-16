@@ -129,8 +129,7 @@ public class WaveManager : MonoBehaviour
         _waveActive = false;
         _gameStarted = false;
         Debug.Log("[Wave] 所有波次完成，游戏胜利！");
-        if (UIManager.Instance != null)
-            UIManager.Instance.Open("victory_panel");
+        GameFlowManager.Instance?.EnterVictory();
     }
 
     public void ResetGame()

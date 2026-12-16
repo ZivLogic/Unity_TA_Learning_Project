@@ -172,10 +172,11 @@ public class RenderFactory : IFactoryStep
     /// </summary>
     private Material GetDefaultMaterial()
     {
-        // Unity 内置默认材质
-        var shader = Shader.Find("Standard");
+        var shader = Shader.Find("Universal Render Pipeline/Lit")
+            ?? Shader.Find("Standard");   // 非 URP 兜底
         return new Material(shader);
     }
+
 
     #endregion
 
