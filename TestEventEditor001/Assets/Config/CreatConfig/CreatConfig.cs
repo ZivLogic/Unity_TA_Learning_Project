@@ -354,8 +354,8 @@ public class CreatConfig : MonoBehaviour
                     "test_entry", 
                     "camera_rig" , 
                     "player_tag",
-                    "aim_line_script",
                     "character_attachment_script",
+                    "aim_line_script",
                     "player_state_machine_script",
                     "health_script"
                 } },
