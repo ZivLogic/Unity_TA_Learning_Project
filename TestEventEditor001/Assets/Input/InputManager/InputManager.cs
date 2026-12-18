@@ -40,6 +40,10 @@ public class InputManager : MonoBehaviour
     // ========== 组合激活状态 ==========
     private HashSet<string> _comboActive = new HashSet<string>();
 
+    // 持续功能的生效缓存（ActionKey → 上一帧是否生效）
+    private readonly Dictionary<string, bool> _activeCache = new();
+
+
 
 
     // 一帧可输出多个事件（斜向移动、移动+攻击同帧）
@@ -228,22 +232,19 @@ public class InputManager : MonoBehaviour
         ReturnOutputs();
         _snapshot.Refresh();
 
+        CheckActiveActions();   // ← 新增：功能失效检测（覆盖模式/上下文/拦截器切换）
+
         bool forbid = _modeMgr.IsForbidAll();
 
-        // 刚从 ForbidAll 恢复：补发持续键的 Down/Up，重建实体移动意图
         if (!forbid && _wasForbidAll)
         {
-            SyncContinuousKeys();
+            SyncContinuousKeys();   // 恢复：按快照重建移动意图（保留）
         }
         _wasForbidAll = forbid;
 
         if (forbid) return;
 
-        if (IsRecordingKey)
-        {
-            CheckRecordingKey();
-            return;
-        }
+        if (IsRecordingKey) { CheckRecordingKey(); return; }
 
         UpdateComboSnapshot();
         CleanupReleaseTimers();
@@ -576,6 +577,38 @@ public class InputManager : MonoBehaviour
             }
         }
     }
+
+    /// <summary>功能失效检测：持续键从"允许"变"不允许"时补发 Up，接听方释放持续状态。</summary>
+    private void CheckActiveActions()
+    {
+        foreach (var cfg in _singleBinds)
+        {
+            // 只处理持续键（监听 Up 的）
+            if (cfg.ListenState == null || !cfg.ListenState.Contains("Up", StringComparer.OrdinalIgnoreCase))
+                continue;
+
+            bool allowed = IsActionAllowed(cfg);
+            bool wasAllowed = _activeCache.TryGetValue(cfg.ActionKey, out var w) && w;
+
+            if (wasAllowed && !allowed)
+            {
+                // 从生效 → 失效：补发 Up，接听方（CharacterInputEntry）清持续意图
+                AddOutput(cfg, InputKeyState.Up, ResolveScope(cfg.Scope));
+            }
+
+            _activeCache[cfg.ActionKey] = allowed;
+        }
+    }
+
+    /// <summary>判断这个 Action 当前是否被允许（复用 ProcessBind 的拦截，不触发输出/CD）。</summary>
+    private bool IsActionAllowed(InputKeyConfig cfg)
+    {
+        if (_modeMgr.IsForbidAll()) return false;                                    // 模式拦截
+        if (!_contextMgr.IsAllowed(cfg.AllowContext)) return false;                 // 上下文拦截
+        if (!_interceptorPipeline.PassAllCheck(cfg.Action, _contextMgr.CurrentContext, GetActiveStateConfigs())) return false;  // 拦截器
+        return true;
+    }
+
 
 
     private IReadOnlyList<InputStateConfig> GetActiveStateConfigs()

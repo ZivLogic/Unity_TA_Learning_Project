@@ -16,7 +16,7 @@ public class StartPanelScript : UIScriptBase
 
     private void OnStartClicked()
     {
-        GameFlowManager.Instance?.StartGame();
+        GameFlowManager.Instance?.EnterLevelSelect();   // 原来是 StartGame，现在先进选关
     }
 
 

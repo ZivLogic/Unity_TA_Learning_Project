@@ -63,7 +63,7 @@ public class GameManager : MonoBehaviour
         //CreateSystem<EntityManager>();
         CreateSystem<InputMediator>();
 
-        CreateSystem<WaveManager>();
+        CreateSystem<LevelManager>();
 
 
         yield return null;

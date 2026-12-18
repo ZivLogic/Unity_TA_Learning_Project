@@ -21,6 +21,7 @@ public class PhysicsConfigs : ConfigDefinition
         public bool interpolate;             // 是否插值
         public bool continuousCollision;     // 连续碰撞检测
         public ColliderData[] colliders;     // 碰撞体列表
+        public bool hasRigidbody = true;     // 是否挂刚体（false = 纯静态碰撞体，固定不动）
     }
 
     [Serializable]

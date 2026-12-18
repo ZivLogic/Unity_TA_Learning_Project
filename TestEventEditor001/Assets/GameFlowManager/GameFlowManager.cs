@@ -1,13 +1,5 @@
 using UnityEngine;
 
-public enum GameFlowPhase
-{
-    MainMenu,   // 开始界面
-    Playing,    // 游戏进行
-    Paused,     // 暂停
-    Victory,    // 结算
-}
-
 /// <summary>
 /// 游戏流程状态机：维护游戏流程阶段，作为「输入状态切换」的唯一权威。
 /// UI 面板不再自己切输入状态，只负责表现。
@@ -32,12 +24,28 @@ public class GameFlowManager : MonoBehaviour
 
     // ===== 流程切换入口（唯一权威，带阶段约束）=====
 
-    public void StartGame()
+    // 开始界面点"开始" → 进选关
+    public void EnterLevelSelect()
     {
-        if (CurrentPhase != GameFlowPhase.MainMenu) return;   // 只有主菜单能开始
-        SwitchTo(GameFlowPhase.Playing);
-        WaveManager.Instance?.StartGame();                     // 开第一波
+        if (CurrentPhase != GameFlowPhase.MainMenu) return;
+        SwitchTo(GameFlowPhase.LevelSelect);
     }
+
+    // 选关界面点"进入" → 进关卡（原来 StartGame 的逻辑搬这）
+    public void StartLevel(LevelConfig config)
+    {
+        if (CurrentPhase != GameFlowPhase.LevelSelect) return;
+        SwitchTo(GameFlowPhase.Playing);
+        LevelManager.Instance?.StartLevel(config);
+    }
+
+    public void EnterMainMenu()
+    {
+        if (CurrentPhase != GameFlowPhase.LevelSelect) return;   // 只有选关能返回主菜单
+        SwitchTo(GameFlowPhase.MainMenu);
+    }
+
+
 
     public void TogglePause()
     {
@@ -58,8 +66,8 @@ public class GameFlowManager : MonoBehaviour
     {
         if (ProductionLauncher.Instance != null)
             ProductionLauncher.Instance.ResetAndRelaunch();
-        if (WaveManager.Instance != null)
-            WaveManager.Instance.ResetGame();
+        if (LevelManager.Instance != null)
+            LevelManager.Instance?.ResetLevel();
         SwitchTo(GameFlowPhase.MainMenu);
     }
 
@@ -81,17 +89,23 @@ public class GameFlowManager : MonoBehaviour
             case GameFlowPhase.Playing: InputManager.Instance?.ApplyIntent("EnterGame"); break;
             case GameFlowPhase.Paused: InputManager.Instance?.ApplyIntent("PauseGame"); break;
             case GameFlowPhase.Victory: InputManager.Instance?.ApplyIntent("EnterVictory"); break;
+            case GameFlowPhase.LevelSelect: InputManager.Instance?.ApplyIntent("EnterMainMenu"); break;  // 和主菜单一样禁止操作
         }
     }
 
     private void ApplyPhasePanels(GameFlowPhase phase)
     {
+        // 阶段互斥：先关所有面板，再开当前阶段的面板
+        UIManager.Instance?.CloseAll();
+
         switch (phase)
         {
             case GameFlowPhase.MainMenu: UIManager.Instance?.Open("start_panel"); break;
-            case GameFlowPhase.Playing: UIManager.Instance?.CloseAll(); break;
-            case GameFlowPhase.Paused: UIManager.Instance?.Open("pawn_info_ui"); break;  // 暂停菜单（建议改名 pause_menu）
+            case GameFlowPhase.LevelSelect: UIManager.Instance?.Open("level_select"); break;
+            case GameFlowPhase.Paused: UIManager.Instance?.Open("pawn_info_ui"); break;
             case GameFlowPhase.Victory: UIManager.Instance?.Open("victory_panel"); break;
+                // Playing：无面板，已由 CloseAll 清空
         }
     }
+
 }

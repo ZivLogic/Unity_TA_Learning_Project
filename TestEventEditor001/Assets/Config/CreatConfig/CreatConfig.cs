@@ -93,6 +93,7 @@ public class CreatConfig : MonoBehaviour
                 { "useGravity", true },
                 { "interpolate", false },
                 { "continuousCollision", false },
+                {"hasRigidbody", true },
                 { "colliders", new List<object>
                     {
                         new Dictionary<string, object>
@@ -123,12 +124,50 @@ public class CreatConfig : MonoBehaviour
             },
             new Dictionary<string, object>
             {
+                { "configId", "core_physics" },
+                { "mass", 1.0f },
+                { "isKinematic", false },
+                { "useGravity", true },
+                { "interpolate", false },
+                { "continuousCollision", false },
+                {"hasRigidbody", false },
+                { "colliders", new List<object>
+                    {
+                        new Dictionary<string, object>
+                        {
+                            { "type", "box" },
+                            { "center", new Dictionary<string, object>
+                                {
+                                    { "x", 0.0f },
+                                    { "y", 2.0f },
+                                    { "z", 0.0f }
+                                }
+                            },
+                            { "radius", 0f },
+                            { "height", 0f },
+                            { "size", new Dictionary<string, object>
+                                {
+                                    { "x", 2.5f },
+                                    { "y", 4f },
+                                    { "z", 2.5f }
+                                }
+                            },
+                            { "direction", 0 },
+                            { "convex", false },
+                            { "physicsMaterial", "" }
+                        }
+                    }
+                }
+            },
+            new Dictionary<string, object>
+            {
                 { "configId", "ball_physics" },
                 { "mass", 1.0f },
                 { "isKinematic", false },
                 { "useGravity", true },
                 { "interpolate", false },
                 { "continuousCollision", false },
+                {"hasRigidbody", true },
                 { "colliders", new List<object>
                     {
                         new Dictionary<string, object>
@@ -275,6 +314,13 @@ public class CreatConfig : MonoBehaviour
             },
             new Dictionary<string, object>
             {
+                { "scriptId", "level_select_script" },
+                { "scriptName", "LevelSelectPanelScript" },
+                { "executionOrder", 0 },
+                { "enabled", true }
+            },
+            new Dictionary<string, object>
+            {
                 { "scriptId", "camera_rig" },
                 { "scriptName", "CameraRigScript" },
                 { "executionOrder", 0 },
@@ -363,6 +409,21 @@ public class CreatConfig : MonoBehaviour
             },
             new Dictionary<string, object>
             {
+                { "blueprintId", "test_core" },
+                { "tag", "Core" },
+                { "modelPath", "TestGameObject/Core_001" },
+                { "defaultHeight", 0.5f },
+                { "physicsConfigId", "core_physics" },
+                { "materialId", "" },
+                { "audioIds", new List<object> { "pawn_move" } },
+                { "logicScriptIds", new List<object> { 
+                    "test_entry",
+                    "health_script"
+                } },
+                { "poolId", "pawn_pool" }
+            },
+            new Dictionary<string, object>
+            {
                 { "blueprintId", "floor_tile" },
                 { "tag", "Floor" },
                 { "modelPath", "Map/floor_10x10" },  // µÿ∞Â‘§÷∆ÃÂ
@@ -423,6 +484,21 @@ public class CreatConfig : MonoBehaviour
                 { "audioIds",  new List<object> { "pawn_move" } },
                 { "poolId", "" },
                 { "prefabPath", "TestImage/VictoryPanel" },
+                { "canvasName", "Canvas_Main" },
+                { "sortingOrder", 100 },
+                { "uiLayer", "normal" },
+                { "raycastTarget", true },
+                { "alwaysOnTop", false }
+            },
+            new Dictionary<string, object>
+            {
+                { "blueprintId", "level_select" },
+                { "tag", "UI_Test" },
+                { "defaultHeight", 0.0f },
+                { "logicScriptIds", new List<object> { "level_select_script" } },
+                { "audioIds",  new List<object> { "pawn_move" } },
+                { "poolId", "" },
+                { "prefabPath", "TestImage/LevelSelectPanel" },
                 { "canvasName", "Canvas_Main" },
                 { "sortingOrder", 100 },
                 { "uiLayer", "normal" },
@@ -606,10 +682,10 @@ public class CreatConfig : MonoBehaviour
             new Dictionary<string, object>
             {
                 {"blueprintId", "pawn" },
-                {"count", 20 },
+                {"count", 5 },
                 {"spawnCount", 5 },
                 {"prewarm", true},
-                {"basePosition", new Dictionary<string, object> { { "x", 505 }, { "y", 2 }, { "z", 505 } } },
+                {"basePosition", new Dictionary<string, object> { { "x", 600 }, { "y", 2 }, { "z", 600 } } },
                 {"spacing", new Dictionary<string, object> { { "x", 1 }, { "y", 0 }, { "z", 0 } } },
                 {"tagOverride", ""}
             },
@@ -619,7 +695,7 @@ public class CreatConfig : MonoBehaviour
                 {"count", 0 },
                 {"spawnCount", 0 },
                 {"prewarm", true},
-                {"basePosition", new Dictionary<string, object> { { "x", 520 }, { "y", 2 }, { "z", 520 } } },
+                {"basePosition", new Dictionary<string, object> { { "x", 500 }, { "y", 2 }, { "z", 500 } } },
                 {"spacing", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
                 {"tagOverride", ""}
             },
@@ -653,13 +729,33 @@ public class CreatConfig : MonoBehaviour
                 {"spacing", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
                 {"tagOverride", ""}
             },
-             new Dictionary<string, object>
+            new Dictionary<string, object>
             {
                 {"blueprintId", "victory_panel" },
                 {"count", 1 },
                 {"spawnCount", 1 },
                 {"prewarm", false},
                 {"basePosition", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
+                {"spacing", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
+                {"tagOverride", ""}
+            },
+            new Dictionary<string, object>
+            {
+                {"blueprintId", "level_select" },
+                {"count", 1 },
+                {"spawnCount", 1 },
+                {"prewarm", false},
+                {"basePosition", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
+                {"spacing", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
+                {"tagOverride", ""}
+            },
+            new Dictionary<string, object>
+            {
+                {"blueprintId", "test_core" },
+                {"count", 1 },
+                {"spawnCount", 1 },
+                {"prewarm", false},
+                {"basePosition", new Dictionary<string, object> { { "x", 450 }, { "y", 0 }, { "z", 450 } } },
                 {"spacing", new Dictionary<string, object> { { "x", 0 }, { "y", 0 }, { "z", 0 } } },
                 {"tagOverride", ""}
             }

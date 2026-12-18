@@ -36,8 +36,13 @@ public class PhysicsFactory : IFactoryStep
         Debug.Log($"[PhysicsFactory] 添加物理组件: {physicsConfig.configId} (质量: {physicsConfig.mass})");
 
         //添加刚体/碰撞体
-        AddRigidbody(entity.Root, physicsConfig);
-        AddColliders(entity.Root, entity, physicsConfig);   // 多传 entity
+        // 挂刚体（可选，hasRigidbody=false 时只挂碰撞体，纯静态障碍物）
+        if (physicsConfig.hasRigidbody)
+        {
+            AddRigidbody(entity.Root, physicsConfig);
+        }
+        AddColliders(entity.Root, entity, physicsConfig);
+
     }
 
     #region 刚体
